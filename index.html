@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NGT Legal — Penalty Analysis Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --emerald-deep:   #064e3b;
+  --emerald-mid:    #065f46;
+  --emerald-bright: #059669;
+  --emerald-faint:  #d1fae5;
+  --emerald-glow:   #05966918;
+  --white:          #ffffff;
+  --off-white:      #f9fafb;
+  --black:          #0a0a0a;
+  --ink:            #111827;
+  --muted:          #6b7280;
+  --border:         #e5e7eb;
+  --border2:        #d1d5db;
+  --result-dark:    #022c22;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--off-white);
+  color:var(--ink);
+  min-height:100vh;
+}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  position:fixed;
+  top:0;left:0;
+  width:256px;height:100vh;
+  background:var(--emerald-deep);
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+  z-index:100;
+}
+
+.sb-brand{
+  padding:28px 20px 24px;
+  border-bottom:1px solid rgba(255,255,255,0.07);
+}
+.sb-brand h1{
+  font-family:'Playfair Display',serif;
+  font-size:22px;
+  color:#fff;
+  font-weight:700;
+  line-height:1.15;
+}
+.sb-brand p{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  color:rgba(255,255,255,0.4);
+  text-transform:uppercase;
+  letter-spacing:0.12em;
+  margin-top:5px;
+}
+
+.sb-nav{
+  padding:16px 12px;
+  flex:1;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:500;
+  color:rgba(255,255,255,0.45);
+  transition:all 0.15s;
+  margin-bottom:2px;
+  user-select:none;
+}
+.nav-item:hover{
+  background:rgba(255,255,255,0.06);
+  color:rgba(255,255,255,0.75);
+}
+.nav-item.active{
+  background:var(--emerald-mid);
+  color:#fff;
+}
+.nav-icon{font-size:16px;}
+
+.sb-corpus{
+  margin:0 12px 12px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:10px;
+  padding:14px;
+}
+.sb-corpus-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  color:rgba(255,255,255,0.35);
+  margin-bottom:10px;
+}
+.sb-stat{margin-bottom:8px;}
+.sb-stat-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  color:#fff;
+  font-weight:700;
+}
+.sb-stat-lbl{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;
+  color:rgba(255,255,255,0.35);
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+}
+
+.sb-key{
+  padding:16px 12px 20px;
+  border-top:1px solid rgba(255,255,255,0.07);
+}
+.sb-key label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  color:rgba(255,255,255,0.35);
+  display:block;
+  margin-bottom:7px;
+}
+#apiKey{
+  width:100%;
+  background:rgba(0,0,0,0.3);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:6px;
+  padding:9px 12px;
+  color:#fff;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  outline:none;
+}
+#apiKey:focus{border-color:var(--emerald-bright);}
+#apiKey::placeholder{color:rgba(255,255,255,0.2);}
+.key-status{
+  display:flex;align-items:center;gap:6px;
+  margin-top:8px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  color:rgba(255,255,255,0.35);
+}
+.key-dot{
+  width:7px;height:7px;
+  border-radius:50%;
+  background:#4b5563;
+  transition:background 0.2s;
+}
+.key-dot.active{background:#10b981;}
+
+/* ── MAIN ── */
+#main{
+  margin-left:256px;
+  min-height:100vh;
+  padding:48px 56px 80px;
+}
+.content-wrap{max-width:880px;}
+
+/* panels */
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* eyebrow + title */
+.eyebrow{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:10px;
+}
+.eyebrow-line{
+  width:20px;height:2px;
+  background:var(--emerald-bright);
+  border-radius:1px;
+}
+.eyebrow span{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:0.12em;
+  color:var(--emerald-bright);
+}
+.panel-title{
+  font-family:'Playfair Display',serif;
+  font-size:34px;
+  font-weight:700;
+  color:var(--ink);
+  line-height:1.15;
+  margin-bottom:12px;
+}
+.panel-desc{
+  font-size:14px;
+  color:var(--muted);
+  max-width:520px;
+  line-height:1.75;
+  margin-bottom:32px;
+}
+.panel-rule{
+  border:none;
+  border-top:1px solid var(--border);
+  margin-bottom:32px;
+}
+
+/* ── CORPUS STATS STRIP ── */
+.corpus-strip{
+  display:flex;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--white);
+  overflow:hidden;
+  margin-bottom:32px;
+}
+.cs-cell{
+  flex:1;
+  padding:16px 20px;
+  border-right:1px solid var(--border);
+}
+.cs-cell:last-child{border-right:none;}
+.cs-val{
+  font-family:'Playfair Display',serif;
+  font-size:24px;
+  color:var(--emerald-deep);
+  font-weight:700;
+  line-height:1.1;
+}
+.cs-lbl{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  margin-top:4px;
+}
+
+/* ── FORM CARD ── */
+.form-card{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:40px;
+  margin-bottom:28px;
+}
+.card-title{
+  font-family:'Playfair Display',serif;
+  font-size:18px;
+  color:var(--ink);
+  margin-bottom:6px;
+}
+.card-desc{
+  font-size:13px;
+  color:var(--muted);
+  padding-bottom:20px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:28px;
+  line-height:1.6;
+}
+
+/* field rows */
+.field-row{
+  display:grid;
+  gap:20px;
+  margin-bottom:20px;
+}
+.col-1{grid-template-columns:1fr;}
+.col-2{grid-template-columns:1fr 1fr;}
+.col-3{grid-template-columns:1fr 1fr 1fr;}
+
+.field label{
+  display:block;
+  font-size:11px;
+  font-weight:500;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:0.07em;
+  margin-bottom:6px;
+}
+
+input[type=text],input[type=number],select,textarea{
+  width:100%;
+  padding:11px 14px;
+  border:1px solid var(--border2);
+  border-radius:6px;
+  background:var(--off-white);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  color:var(--ink);
+  outline:none;
+  transition:border 0.15s,box-shadow 0.15s;
+}
+input[type=text]:focus,input[type=number]:focus,
+select:focus,textarea:focus{
+  border-color:var(--emerald-bright);
+  box-shadow:0 0 0 3px var(--emerald-glow);
+  background:var(--white);
+}
+input::placeholder,textarea::placeholder{color:#9ca3af;}
+textarea{min-height:90px;resize:vertical;}
+
+/* custom select */
+.select-wrap{position:relative;}
+.select-wrap select{
+  appearance:none;
+  -webkit-appearance:none;
+  padding-right:36px;
+  cursor:pointer;
+}
+.select-wrap::after{
+  content:'';
+  position:absolute;right:14px;top:50%;
+  transform:translateY(-50%);
+  width:0;height:0;
+  border-left:4px solid transparent;
+  border-right:4px solid transparent;
+  border-top:5px solid var(--muted);
+  pointer-events:none;
+}
+
+/* rupee prefix */
+.rupee-wrap{position:relative;}
+.rupee-wrap .rupee-sym{
+  position:absolute;left:14px;top:50%;
+  transform:translateY(-50%);
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  color:var(--muted);
+  pointer-events:none;
+}
+.rupee-wrap input{padding-left:28px;}
+
+/* buttons */
+.btn{
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  font-weight:500;
+  padding:11px 24px;
+  border-radius:6px;
+  cursor:pointer;
+  border:none;
+  transition:all 0.15s;
+}
+.btn-primary{
+  background:var(--emerald-deep);
+  color:#fff;
+}
+.btn-primary:hover:not(:disabled){background:var(--emerald-mid);}
+.btn-primary:disabled{background:var(--border2);color:var(--muted);cursor:not-allowed;}
+.btn-ghost{
+  background:transparent;
+  border:1px solid var(--border2);
+  color:var(--muted);
+}
+.btn-ghost:hover{
+  border-color:var(--emerald-bright);
+  color:var(--emerald-deep);
+}
+.form-actions{
+  display:flex;gap:12px;
+  padding-top:8px;
+  flex-wrap:wrap;
+}
+
+/* ── LOADING ── */
+.loader{
+  display:none;
+  align-items:center;gap:10px;
+  padding:16px 0;
+}
+.loader.show{display:flex;}
+.spinner{
+  width:18px;height:18px;
+  border:2px solid var(--border);
+  border-top-color:var(--emerald-bright);
+  border-radius:50%;
+  animation:spin 0.7s linear infinite;
+  flex-shrink:0;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader-text{font-size:13px;color:var(--muted);}
+
+/* ── RESULTS ── */
+.result-wrap{display:none;}
+.result-wrap.show{
+  display:block;
+  animation:rise 0.3s ease;
+}
+@keyframes rise{
+  from{opacity:0;transform:translateY(8px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* hero card */
+.hero-card{
+  background:var(--result-dark);
+  border-radius:10px;
+  padding:36px 40px;
+  margin-bottom:20px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-deco{
+  position:absolute;right:36px;top:50%;
+  transform:translateY(-50%);
+  font-size:120px;
+  opacity:0.04;
+  color:#fff;
+  pointer-events:none;
+  line-height:1;
+  user-select:none;
+}
+.hero-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  color:rgba(255,255,255,0.5);
+  text-transform:uppercase;
+  letter-spacing:0.12em;
+  margin-bottom:10px;
+}
+.hero-amount{
+  font-family:'Playfair Display',serif;
+  font-size:54px;
+  color:#fff;
+  font-weight:700;
+  line-height:1.05;
+  margin-bottom:6px;
+}
+.hero-amount sup{
+  font-size:20px;
+  opacity:0.6;
+  vertical-align:super;
+}
+.hero-amount sub{
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  opacity:0.4;
+  vertical-align:baseline;
+}
+.hero-range{
+  font-size:13px;
+  color:rgba(255,255,255,0.4);
+  margin-bottom:24px;
+}
+.hero-stats{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  border-top:1px solid rgba(255,255,255,0.08);
+  padding-top:20px;
+  gap:0;
+}
+.hero-stat{
+  padding:0 20px 0 0;
+  border-right:1px solid rgba(255,255,255,0.08);
+  margin-right:20px;
+}
+.hero-stat:last-child{border-right:none;margin-right:0;padding-right:0;}
+.hero-stat-lbl{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  color:rgba(255,255,255,0.35);
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  margin-bottom:5px;
+}
+.hero-stat-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:15px;
+  color:#fff;
+  font-weight:500;
+}
+
+/* result panels */
+.res-panel{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:10px;
+  margin-bottom:16px;
+  overflow:hidden;
+}
+.res-panel-hdr{
+  padding:18px 28px;
+  border-bottom:1px solid var(--border);
+  background:var(--off-white);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.res-panel-hdr h3{
+  font-family:'Playfair Display',serif;
+  font-size:16px;
+  color:var(--ink);
+}
+.res-panel-body{padding:24px 28px;}
+
+/* copy button */
+.btn-copy{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  padding:6px 12px;
+  background:var(--off-white);
+  border:1px solid var(--border);
+  border-radius:4px;
+  color:var(--muted);
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.btn-copy:hover{border-color:var(--emerald-bright);color:var(--emerald-deep);}
+.btn-copy.copied{
+  background:var(--emerald-faint);
+  border-color:var(--emerald-deep);
+  color:var(--emerald-deep);
+}
+
+/* factor grid */
+.factor-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.factor-row{
+  display:flex;gap:10px;
+  align-items:flex-start;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  background:var(--off-white);
+}
+.badge{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  border-radius:3px;
+  padding:2px 7px;
+  white-space:nowrap;
+  flex-shrink:0;
+  margin-top:1px;
+}
+.badge-up{background:var(--emerald-faint);color:var(--emerald-deep);}
+.badge-down{background:#fef2f2;color:#991b1b;}
+.badge-neutral{background:#f3f4f6;color:#374151;}
+.factor-name{font-size:12px;font-weight:500;color:var(--ink);margin-bottom:2px;}
+.factor-note{font-size:11px;color:var(--muted);line-height:1.4;}
+
+/* precedents table */
+.prec-table{width:100%;border-collapse:collapse;}
+.prec-table th{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  background:var(--off-white);
+  padding:10px 16px;
+  border-bottom:1px solid var(--border);
+  text-align:left;
+}
+.prec-table td{
+  font-size:13px;
+  color:var(--ink);
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  vertical-align:top;
+}
+.prec-table tr:last-child td{border-bottom:none;}
+.prec-table tr:hover td{background:var(--emerald-glow);}
+.award-pill{
+  background:var(--emerald-faint);
+  color:var(--emerald-deep);
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  padding:3px 8px;
+  border-radius:3px;
+  white-space:nowrap;
+  display:inline-block;
+}
+
+/* prose output */
+.prose-out{
+  white-space:pre-wrap;
+  font-size:14px;
+  color:var(--ink);
+  line-height:1.9;
+  max-height:480px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:var(--border2) transparent;
+}
+.prose-out::-webkit-scrollbar{width:4px;}
+.prose-out::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* principles list */
+.principles-list{list-style:none;padding:0;}
+.principles-list li{
+  padding:8px 12px 8px 0;
+  border-bottom:1px solid var(--border);
+  font-size:13px;
+  color:var(--ink);
+  line-height:1.5;
+  display:flex;gap:10px;align-items:flex-start;
+}
+.principles-list li:last-child{border-bottom:none;}
+.principles-list li::before{
+  content:'›';
+  color:var(--emerald-bright);
+  font-size:16px;
+  line-height:1.2;
+  flex-shrink:0;
+}
+
+/* disclaimer */
+.disclaimer{
+  font-size:12px;
+  color:var(--muted);
+  background:var(--off-white);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:12px 18px;
+  line-height:1.6;
+  margin-top:16px;
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  #sidebar{
+    position:relative;
+    width:100%;
+    height:auto;
+    flex-direction:row;
+    flex-wrap:wrap;
+    overflow-x:auto;
+  }
+  #main{
+    margin-left:0;
+    padding:24px 20px 60px;
+  }
+  .col-2,.col-3{grid-template-columns:1fr;}
+  .hero-stats{grid-template-columns:1fr;}
+  .hero-stat{border-right:none;margin-right:0;padding-right:0;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:12px;}
+  .factor-grid{grid-template-columns:1fr;}
+  .corpus-strip{flex-direction:column;}
+  .cs-cell{border-right:none;border-bottom:1px solid var(--border);}
+  .cs-cell:last-child{border-bottom:none;}
+  .prec-table{font-size:11px;}
+  .panel-title{font-size:26px;}
+  .hero-amount{font-size:38px;}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sb-brand">
+    <h1>NGT Legal</h1>
+    <p>Penalty Analysis Tool</p>
+  </div>
+
+  <div class="sb-nav">
+    <div class="nav-item active" onclick="go('calc',this)">
+      <span class="nav-icon">⚖️</span> Penalty Calculator
+    </div>
+    <div class="nav-item" onclick="go('doc',this)">
+      <span class="nav-icon">📄</span> Document Analyser
+    </div>
+    <div class="nav-item" onclick="go('draft',this)">
+      <span class="nav-icon">📋</span> Violation Report Drafter
+    </div>
+    <div class="nav-item" onclick="go('sim',this)">
+      <span class="nav-icon">🔀</span> Scenario Simulator
+    </div>
+    <div class="nav-item" onclick="go('brief',this)">
+      <span class="nav-icon">📑</span> Remediation Brief
+    </div>
+  </div>
+
+  <div class="sb-corpus">
+    <div class="sb-corpus-title">Corpus Stats</div>
+    <div class="sb-stat">
+      <div class="sb-stat-val" id="sb-total">—</div>
+      <div class="sb-stat-lbl">Total Judgments</div>
+    </div>
+    <div class="sb-stat">
+      <div class="sb-stat-val" id="sb-avg">—</div>
+      <div class="sb-stat-lbl">Avg Penalty</div>
+    </div>
+    <div class="sb-stat">
+      <div class="sb-stat-val" id="sb-years">—</div>
+      <div class="sb-stat-lbl">Year Range</div>
+    </div>
+  </div>
+
+  <div class="sb-key">
+    <label for="apiKey">Anthropic API Key</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off"
+           oninput="checkKey()">
+    <div class="key-status">
+      <div class="key-dot" id="keyDot"></div>
+      <span id="keyTxt">No key</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+<div class="content-wrap">
+
+<!-- ══════════════════════════════ PANEL 1: CALCULATOR ══════════════════════════════ -->
+<section class="panel active" id="panel-calc">
+  <div class="eyebrow"><div class="eyebrow-line"></div><span>Corpus-backed analysis</span></div>
+  <h2 class="panel-title">Penalty Calculator</h2>
+  <p class="panel-desc">Enter the violation profile. Claude analyses your NGT judgment corpus and returns a precedent-backed penalty figure with full reasoning.</p>
+
+  <!-- Corpus stats strip -->
+  <div class="corpus-strip">
+    <div class="cs-cell"><div class="cs-val" id="cs-total">—</div><div class="cs-lbl">Total Cases</div></div>
+    <div class="cs-cell"><div class="cs-val" id="cs-avgpen">—</div><div class="cs-lbl">Avg Penalty</div></div>
+    <div class="cs-cell"><div class="cs-val" id="cs-avgcomp">—</div><div class="cs-lbl">Avg Compensation</div></div>
+    <div class="cs-cell"><div class="cs-val" id="cs-years">—</div><div class="cs-lbl">Year Range</div></div>
+  </div>
+
+  <hr class="panel-rule">
+
+  <div class="form-card">
+    <div class="card-title">Violation Profile</div>
+    <div class="card-desc">Complete all applicable fields. The more detail provided, the more precise the corpus-backed estimate.</div>
+
+    <div class="field-row col-2">
+      <div class="field">
+        <label>Violator Name</label>
+        <input type="text" id="c-name" placeholder="Company or individual name">
+      </div>
+      <div class="field">
+        <label>Violator Type</label>
+        <div class="select-wrap">
+          <select id="c-vtype">
+            <option value="">Select type…</option>
+            <option>Industry</option><option>Individual</option>
+            <option>Government Body</option><option>Municipality</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row col-3">
+      <div class="field">
+        <label>Penalty Amount Sought ₹</label>
+        <div class="rupee-wrap">
+          <span class="rupee-sym">₹</span>
+          <input type="number" id="c-pen" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label>Compensation Sought ₹</label>
+        <div class="rupee-wrap">
+          <span class="rupee-sym">₹</span>
+          <input type="number" id="c-comp" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label>Restoration Cost ₹</label>
+        <div class="rupee-wrap">
+          <span class="rupee-sym">₹</span>
+          <input type="number" id="c-rest" placeholder="0" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row col-3">
+      <div class="field">
+        <label>Violation Category</label>
+        <div class="select-wrap">
+          <select id="c-cat">
+            <option value="">Select…</option>
+            <option>Industrial Effluent</option><option>Solid Waste</option>
+            <option>Air Pollution</option><option>Deforestation</option>
+            <option>Mining</option><option>Construction</option>
+            <option>Coastal Violation</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Environmental Medium</label>
+        <div class="select-wrap">
+          <select id="c-medium">
+            <option value="">Select…</option>
+            <option>Water</option><option>Air</option><option>Soil</option>
+            <option>Forest</option><option>Wetland</option><option>Coastal</option><option>Multiple</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Pollution Level</label>
+        <div class="select-wrap">
+          <select id="c-sev">
+            <option value="">Select…</option>
+            <option>Mild</option><option>Moderate</option>
+            <option>Severe</option><option>Catastrophic</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row col-3">
+      <div class="field">
+        <label>Affected Area (Hectares)</label>
+        <input type="number" id="c-area" placeholder="e.g. 5.5" min="0" step="0.01">
+      </div>
+      <div class="field">
+        <label>Affected Population</label>
+        <input type="number" id="c-pop" placeholder="e.g. 2000" min="0">
+      </div>
+      <div class="field">
+        <label>Violation Duration</label>
+        <div class="select-wrap">
+          <select id="c-dur">
+            <option value="">Select…</option>
+            <option>Single incident</option><option>Less than 6 months</option>
+            <option>6–12 months</option><option>1–3 years</option><option>Over 3 years</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row col-2">
+      <div class="field">
+        <label>Repeat Offender</label>
+        <div class="select-wrap">
+          <select id="c-repeat"><option>No</option><option>Yes</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Precautionary Principle Applicable</label>
+        <div class="select-wrap">
+          <select id="c-precat"><option>No</option><option>Yes</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Violation Description</label>
+        <textarea id="c-desc" placeholder="Describe what the violator did, what damage was caused, and any evidence available…"></textarea>
+      </div>
+    </div>
+
+    <div class="field-row col-2">
+      <div class="field">
+        <label>Mitigating Factors</label>
+        <textarea id="c-mit" placeholder="e.g. Voluntary disclosure, partial remediation already undertaken, cooperating with NGT…"></textarea>
+      </div>
+      <div class="field">
+        <label>Aggravating Factors</label>
+        <textarea id="c-agg" placeholder="e.g. Continued violation after notice, affected drinking water source, near protected area…"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="runCalc()">Calculate Penalty &amp; Compensation</button>
+      <button class="btn btn-ghost" onclick="resetPanel('c-name,c-vtype,c-pen,c-comp,c-rest,c-cat,c-medium,c-sev,c-area,c-pop,c-dur,c-repeat,c-precat,c-desc,c-mit,c-agg')">Clear form</button>
+    </div>
+  </div>
+
+  <div class="loader" id="load-calc">
+    <div class="spinner"></div>
+    <span class="loader-text">Analysing corpus and computing precedent-backed penalty…</span>
+  </div>
+
+  <div class="result-wrap" id="res-calc">
+    <!-- hero -->
+    <div class="hero-card">
+      <div class="hero-deco">⚖</div>
+      <div class="hero-eyebrow">Recommended Penalty</div>
+      <div class="hero-amount"><sup>₹</sup><span id="r-mid">—</span><sub> /order</sub></div>
+      <div class="hero-range" id="r-range">Range: — to —</div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-lbl">Compensation Ordered</div>
+          <div class="hero-stat-val" id="r-comp">—</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-lbl">Restoration Cost</div>
+          <div class="hero-stat-val" id="r-rest">—</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-lbl">Total Liability</div>
+          <div class="hero-stat-val" id="r-total">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Factor Analysis -->
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Factor Analysis</h3>
+        <button class="btn-copy" onclick="copyEl('r-factors',this)">Copy</button>
+      </div>
+      <div class="res-panel-body">
+        <div class="factor-grid" id="r-factors"></div>
+      </div>
+    </div>
+
+    <!-- Comparable Cases -->
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Comparable NGT Cases</h3>
+        <button class="btn-copy" onclick="copyEl('r-cases-wrap',this)">Copy</button>
+      </div>
+      <div class="res-panel-body" style="padding:0;">
+        <div style="overflow-x:auto;">
+          <table class="prec-table" id="r-cases-wrap">
+            <thead>
+              <tr>
+                <th>Case</th><th>Year</th><th>Violation</th>
+                <th>Penalty</th><th>Compensation</th><th>Why Comparable</th>
+              </tr>
+            </thead>
+            <tbody id="r-cases"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Principles -->
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Key Principles Applied</h3>
+        <button class="btn-copy" onclick="copyEl('r-principles',this)">Copy</button>
+      </div>
+      <div class="res-panel-body">
+        <ul class="principles-list" id="r-principles"></ul>
+      </div>
+    </div>
+
+    <!-- Reasoning -->
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Reasoning</h3>
+        <button class="btn-copy" onclick="copyEl('r-reasoning',this)">Copy</button>
+      </div>
+      <div class="res-panel-body">
+        <div class="prose-out" id="r-reasoning"></div>
+      </div>
+    </div>
+
+    <div class="disclaimer">⚠ This tool provides decision-support analysis only and does not constitute legal advice. All figures are estimates based on corpus precedents. Final penalty quantum is at the sole discretion of the National Green Tribunal. Consult a qualified environmental law practitioner before relying on any output.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ PANEL 2: DOCUMENT ANALYSER ══════════════════════════════ -->
+<section class="panel" id="panel-doc">
+  <div class="eyebrow"><div class="eyebrow-line"></div><span>Environmental forensics</span></div>
+  <h2 class="panel-title">Document Analyser</h2>
+  <p class="panel-desc">Paste inspection reports, pollution monitoring data, or site assessment findings. Claude extracts violation severity, damage quantification, and liability-relevant flags.</p>
+  <hr class="panel-rule">
+
+  <div class="form-card">
+    <div class="card-title">Document Details</div>
+    <div class="card-desc">Paste the full document text below for a structured five-step forensic analysis.</div>
+
+    <div class="field-row col-2">
+      <div class="field">
+        <label>Party / Site Name</label>
+        <input type="text" id="d-site" placeholder="e.g. M/s Ravi Industries, Kanpur">
+      </div>
+      <div class="field">
+        <label>Document Type</label>
+        <div class="select-wrap">
+          <select id="d-type">
+            <option value="">Select type…</option>
+            <option>Inspection Report</option><option>Pollution Monitoring Report</option>
+            <option>Site Assessment</option><option>CPCB Notice</option>
+            <option>Show Cause Reply</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Document Content</label>
+        <textarea id="d-content" style="min-height:200px;" placeholder="Paste the full document text here…"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="runDoc()">Analyse Document</button>
+      <button class="btn btn-ghost" onclick="resetPanel('d-site,d-type,d-content')">Clear</button>
+    </div>
+  </div>
+
+  <div class="loader" id="load-doc">
+    <div class="spinner"></div>
+    <span class="loader-text">Running five-step forensic analysis…</span>
+  </div>
+
+  <div class="result-wrap" id="res-doc">
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Document Analysis</h3>
+        <button class="btn-copy" onclick="copyEl('r-doc-out',this)">Copy</button>
+      </div>
+      <div class="res-panel-body">
+        <div class="prose-out" id="r-doc-out"></div>
+      </div>
+    </div>
+    <div class="disclaimer">⚠ This analysis is AI-generated from the provided document text. Verify all flagged items against original records before tribunal use.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ PANEL 3: VIOLATION REPORT DRAFTER ══════════════════════════════ -->
+<section class="panel" id="panel-draft">
+  <div class="eyebrow"><div class="eyebrow-line"></div><span>NGT compliant format</span></div>
+  <h2 class="panel-title">Violation Report Drafter</h2>
+  <p class="panel-desc">Enter site and violation details. Claude drafts a structured violation report suitable for submission to the NGT or a State Pollution Control Board.</p>
+  <hr class="panel-rule">
+
+  <div class="form-card">
+    <div class="card-title">Application Details</div>
+    <div class="card-desc">Complete the fields below. The output follows the standard NGT application format.</div>
+
+    <div class="field-row col-2">
+      <div class="field">
+        <label>Complainant / Applicant Name</label>
+        <input type="text" id="dr-applicant" placeholder="Full name of applicant or organisation">
+      </div>
+      <div class="field">
+        <label>Respondent / Violator Name</label>
+        <input type="text" id="dr-respondent" placeholder="Full name of respondent">
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Site Location &amp; State</label>
+        <input type="text" id="dr-location" placeholder="e.g. Survey No. 45, Taluka Anklav, District Anand, Gujarat">
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Nature of Violation</label>
+        <textarea id="dr-violation" placeholder="Describe the environmental violation in detail…"></textarea>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Evidence Available</label>
+        <textarea id="dr-evidence" placeholder="List photographs, test reports, inspection records, satellite imagery, witness statements…"></textarea>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Relief Sought</label>
+        <textarea id="dr-relief" placeholder="e.g. Directions to close the unit, recover environmental compensation, restore the degraded area…"></textarea>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Any Prior Notices or Orders</label>
+        <textarea id="dr-prior" placeholder="e.g. SPCB notice dated 12.03.2023, Show Cause reply filed, no further action taken…"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="runDraft()">Draft Violation Report</button>
+      <button class="btn btn-ghost" onclick="resetPanel('dr-applicant,dr-respondent,dr-location,dr-violation,dr-evidence,dr-relief,dr-prior')">Clear</button>
+    </div>
+  </div>
+
+  <div class="loader" id="load-draft">
+    <div class="spinner"></div>
+    <span class="loader-text">Drafting NGT-format violation report…</span>
+  </div>
+
+  <div class="result-wrap" id="res-draft">
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Violation Report Draft</h3>
+        <button class="btn-copy" onclick="copyEl('r-draft-out',this)">Copy</button>
+      </div>
+      <div class="res-panel-body">
+        <div class="prose-out" id="r-draft-out"></div>
+      </div>
+    </div>
+    <div class="disclaimer">⚠ This is an AI-generated draft for reference only. Have it reviewed and certified by a qualified advocate before filing. All facts must be independently verified.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ PANEL 4: SCENARIO SIMULATOR ══════════════════════════════ -->
+<section class="panel" id="panel-sim">
+  <div class="eyebrow"><div class="eyebrow-line"></div><span>What-if analysis</span></div>
+  <h2 class="panel-title">Scenario Simulator</h2>
+  <p class="panel-desc">Enter a base penalty calculation, then test how changing one variable shifts the penalty and compensation quantum.</p>
+  <hr class="panel-rule">
+
+  <div class="form-card">
+    <div class="card-title">Base Case &amp; Scenario</div>
+    <div class="card-desc">Paste the output from the Penalty Calculator as your base, then describe the scenario you wish to test.</div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Base Case Facts (paste Calculator output)</label>
+        <textarea id="s-base" style="min-height:120px;" placeholder="Paste the reasoning or summary from the Calculator panel here…"></textarea>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Scenario to Test</label>
+        <textarea id="s-scenario" placeholder="e.g. What if the violator is a repeat offender with two prior NGT orders? / What if the affected area doubles to 20 hectares? / What if the violation is near a wildlife sanctuary?"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="runSim()">Run Scenario</button>
+      <button class="btn btn-ghost" onclick="resetPanel('s-base,s-scenario')">Clear</button>
+    </div>
+  </div>
+
+  <div class="loader" id="load-sim">
+    <div class="spinner"></div>
+    <span class="loader-text">Simulating scenario against corpus…</span>
+  </div>
+
+  <div class="result-wrap" id="res-sim">
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Scenario Analysis</h3>
+        <button class="btn-copy" onclick="copyEl('r-sim-out',this)">Copy</button>
+      </div>
+      <div class="res-panel-body">
+        <div class="prose-out" id="r-sim-out"></div>
+      </div>
+    </div>
+    <div class="disclaimer">⚠ Scenario outputs are hypothetical projections only. Actual outcomes depend on evidence, advocacy, and Tribunal discretion.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ PANEL 5: REMEDIATION BRIEF ══════════════════════════════ -->
+<section class="panel" id="panel-brief">
+  <div class="eyebrow"><div class="eyebrow-line"></div><span>Mediation ready</span></div>
+  <h2 class="panel-title">Remediation Brief</h2>
+  <p class="panel-desc">Combine outputs from the Calculator and Document Analyser to generate a structured remediation brief for NGT proceedings or consent order negotiations.</p>
+  <hr class="panel-rule">
+
+  <div class="form-card">
+    <div class="card-title">Brief Details</div>
+    <div class="card-desc">Paste outputs from other panels to generate a consolidated remediation brief.</div>
+
+    <div class="field-row col-2">
+      <div class="field">
+        <label>Applicant Name</label>
+        <input type="text" id="b-applicant" placeholder="Applicant or petitioner">
+      </div>
+      <div class="field">
+        <label>Respondent Name</label>
+        <input type="text" id="b-respondent" placeholder="Respondent / violator">
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Document Analyser Output</label>
+        <textarea id="b-doc" style="min-height:110px;" placeholder="Paste the Document Analyser output here…"></textarea>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Calculator Output</label>
+        <textarea id="b-calc" style="min-height:110px;" placeholder="Paste the Penalty Calculator reasoning / figures here…"></textarea>
+      </div>
+    </div>
+
+    <div class="field-row col-1">
+      <div class="field">
+        <label>Additional Context</label>
+        <textarea id="b-context" placeholder="Any additional background, settlement history, or procedural notes…"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="runBrief()">Generate Remediation Brief</button>
+      <button class="btn btn-ghost" onclick="resetPanel('b-applicant,b-respondent,b-doc,b-calc,b-context')">Clear</button>
+    </div>
+  </div>
+
+  <div class="loader" id="load-brief">
+    <div class="spinner"></div>
+    <span class="loader-text">Drafting remediation brief…</span>
+  </div>
+
+  <div class="result-wrap" id="res-brief">
+    <div class="res-panel">
+      <div class="res-panel-hdr">
+        <h3>Remediation Brief</h3>
+        <button class="btn-copy" onclick="copyEl('r-brief-out',this)">Copy</button>
+      </div>
+      <div class="res-panel-body">
+        <div class="prose-out" id="r-brief-out"></div>
+      </div>
+    </div>
+    <div class="disclaimer">⚠ This brief is AI-generated and for decision-support only. It does not constitute legal advice. Review with qualified counsel before use in proceedings.</div>
+  </div>
+</section>
+
+</div><!-- /content-wrap -->
+</main>
+
+<script>
+// ═══════════════════════════════════════
+// CORPUS DATA
+// ═══════════════════════════════════════
+const CORPUS = [{"case_name":"Suo Moto Action on News paper article published in 'Danik Bhaskar Daily on 16.02.2024 regarding illegal Mining at Chitara Ghat of Sindh River' in District-Shivpuri (M.P.) vs State of M.P. and Others","case_number":"Original Application No. 29/2024(CZ)","bench":"NGT Bhopal Bench (Central Zone)","year":2024,"date_of_order":"02-05-2024","applicant_type":"Suo Motu","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal sand mining at Chitara/Chithari Ghat, Bijore Ghat and Sehore Ghat of Sindh River using locally made submarine/diesel pump machines for in-stream sand extraction and illegal transportation for commercial purposes without payment of revenue","statute_violated":["Mines and Minerals (Development and Regulation) Act","MP Mineral (Prevention of Illegal Mining Transportation and Storage) Rules 2022","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":450000,"compensation_awarded":359583,"remediation_cost_ordered":null,"total_liability":809583,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal sand extraction of approximately 60 cubic metres total across multiple ghats","Use of submarine machinery propelled by diesel engine for in-stream mining","Penalty calculated at 15 times royalty rates under MP Mineral Rules 2022","Environmental compensation calculated using NGT Principal Bench formula from O.A. No. 360/2015 order dated 26.02.2021","Unsatisfactory reply from illegal sand excavators","Revenue loss to state exchequer"],"outcome_notes":"Application disposed of after environmental compensation of Rs. 3,59,583 was realized by MPPCB and penalty of Rs. 4,50,000 was imposed by Mining Department on three illegal sand excavators; SPCB and Mining Department directed to periodically monitor and prevent illegal mining in the area.","_source_file":"NGT 1.pdf"},{"case_name":"Nanga Ram Dangi v. Secretary, Department of Environment & Forest and Others","case_number":"Original Application No. 1086/2018 (Earlier O.A. No. 140/2014)","bench":"NGT Principal Bench, New Delhi","year":2019,"date_of_order":"13-03-2019","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal mining of mineral bajri (sand) causing environmental damage in Rajasthan, with failure by the Department of Mines & Geology to recover cost of minerals, penalties, and environmental compensation from illegal miners","statute_violated":["Rajasthan Minor Mineral Concession Rules 2017","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":100000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":100000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal mining activities identified both prior to and after September 2018","At least 70 cases of illegal mining identified prior to 20.09.2018 with no environmental compensation recovered","Department failed to differentiate between vehicle owners and actual illegal miners for compensation purposes","Three-pronged recovery required: cost of mineral extracted, penalty under RMMCR 2017, and environmental compensation","No recovery of environmental compensation recorded in column 11 of the departmental chart"],"outcome_notes":"The Tribunal directed the Director of Mining and Geology, Rajasthan to prepare a detailed affidavit-supported chart of all illegal mining cases and recover environmental compensation of Rs. 1 lakh per first-time offence as previously ordered, with recourse to the Collector under the Land Revenue Act if amounts remain unpaid.","_source_file":"NGT 2.pdf"},{"case_name":"Nanga Ram Dangi v. Secretary, Department of Environment & Forest & Ors.","case_number":"O.A. No. 1086/2018 (Earlier O.A. No. 140/2014)","bench":"NGT Principal Bench, New Delhi","year":2019,"date_of_order":"13-03-2019","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal mining and transportation of mineral bajri (sand/gravel) causing environmental damage in Rajasthan","statute_violated":["EPA 1986","Rajasthan Minor Mineral Concession Rule 2017"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":100000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":100000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Environmental damage caused by illegal mining activities","At least 70 cases of illegal mining identified prior to September 2018","Non-recovery of environmental compensation from miners","Department failing to differentiate between mine operators and vehicle owners","Department only considering cases from 20.09.2018 onwards, ignoring prior violations"],"outcome_notes":"Tribunal directed Director of Mining and Geology, Rajasthan to prepare a chart supported by affidavit covering all illegal mining cases before and after September 2018, and to recover environmental compensation of Rs. 1 lakh per first-time offence as previously ordered, with recovery through Land Revenue Act if unpaid.","_source_file":"NGT 3.pdf"},{"case_name":"Hirdey Kumar Goel and Others v. Govt. of NCT of Delhi and Others","case_number":"M.A. No. 75/2022 in Original Application No. 400/2022","bench":"NGT Principal Bench, New Delhi","year":2023,"date_of_order":"06-09-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Water","specific_violation":"Illegal operation of borewells by project proponent without compliance of environmental norms, including absence of rainwater harvesting systems and groundwater recharge obligations","statute_violated":["EPA 1986","Water Act 1974"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":150000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":150000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Serious violations of environmental norms by project proponent","Illegal operation of borewells affecting groundwater","Need for groundwater recharge and rainwater harvesting","Penalties of Rs. 1 lakh by SDM Vivek Vihar and Rs. 50,000 by DPCC already deposited","No action plan submitted for utilization of penalty amount for environmental restoration"],"outcome_notes":"NGT directed DPCC to produce copies of penalty orders imposed by SDM Vivek Vihar and DPCC totalling Rs. 1,50,000, verify rainwater harvesting systems installed by the project proponent, and submit an action plan for utilization of the deposited penalty amount for environmental restoration/protection in the area.","_source_file":"NGT 4.pdf"},{"case_name":"Arti Sharma (Sarpanch) v. State of Jammu & Kashmir and Others","case_number":"Original Application No. 137/2021","bench":"NGT Principal Bench (Hybrid Mode) - Adarsh Kumar Goel (Chairperson), Sudhir Agarwal (Member - Judicial), A. Senthil Vel (Member - Expert)","year":2022,"date_of_order":"23-11-2022","applicant_type":"Individual","respondent_type":"Industry","violation_category":"Multiple","specific_violation":"Stone crushers operating near residential area and Tawi River without requisite Environmental Clearance, illegal mining on riverbank, illegal groundwater extraction via borewells, absence of adequate pollution control equipment, inadequate green belts, air/noise/dust/water pollution, and failure to follow State PCB guidelines","statute_violated":["EPA 1986","Water Act 1974","Air (Prevention and Control of Pollution) Act 1981","EIA Notification 2006","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":741250,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":741250,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Illegal mining after ban imposed by J&K PCB on mining from blocks without e-auction","Inadequate pollution control devices including wind-breaking walls and green belts","Illegal groundwater extraction via borewell without requisite permission","Discharge drain clogged with silt indicating inadequate effluent treatment","Proximity of stone crushers to residential area and Tawi River","Neglect of statutory duties by regulatory authorities","Need for deterrence and recovery of cost of ecological services forgone","Prior committee findings of violations deemed inadequate requiring further remedial action"],"outcome_notes":"The NGT directed further remedial action to be verified by a joint Committee headed by a retired High Court judge after finding earlier steps inadequate; a penalty of Rs. 7,41,250 had already been imposed on M/s Diamond Stone Crusher for illegal mining, with directions for compensation covering cost of mined materials, restoration costs, and ecological services forgone.","_source_file":"NGT 5.pdf"},{"case_name":"Amit Kumar and Another v. State of Rajasthan and Others","case_number":"Original Application No. 59/2024(CZ)","bench":"NGT Central Zone Bench (through Video Conferencing), before Sheo Kumar Singh, Member (Judicial) and A Senthil Vel, Member (Expert)","year":2024,"date_of_order":"12-08-2024","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal sand mining in the riverbed of Katli (Kantali) river creating deep pits disrupting water flow, unauthorized encroachments by farmers for agriculture, and illegal construction including paved roads on the riverbed across Sikar, Jhunjhunu, Neem Ka Thana and Churu Districts of Rajasthan","statute_violated":["EPA 1986","Water Act 1974","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":746,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal sand mining creating deep pits in riverbed stopping water flow","Unauthorized encroachments by farmers for agricultural purposes on riverbed land","Illegal construction of paved and unpaved roads on the riverbed obstructing water flow","Groundwater depletion and water scarcity exacerbated by river degradation","Overexploitation of groundwater in affected blocks","Absence of piezometers to monitor groundwater levels in the Kantali river area","Joint Committee inspection confirming mining pits and encroachments across multiple districts"],"outcome_notes":"This is an interim order constituting a Joint Committee to inspect and report on illegal mining and encroachments in the Katli river; no penalty, compensation, or remediation cost has been ordered at this stage, with proceedings ongoing and some encroachment actions initiated under Section 91A of the Land Revenue Act.","_source_file":"NGT 6.pdf"},{"case_name":"R.P. Singhal and Others v. Department of Forest & Wildlife","case_number":"Original Application No. 492/2023","bench":"NGT Principal Bench, New Delhi","year":2023,"date_of_order":"17-08-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Forest","specific_violation":"Cutting of trees without permission in Mayur Vihar Phase-II, Delhi; 14 trees confirmed cut and penalized under DPTA 1994, with additional trees pending assessment","statute_violated":["Delhi Preservation of Trees Act 1994"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":280000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":280000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["14 trees confirmed cut without permission under DPTA 1994","Penalty imposed at Rs. 20,000 per tree by Deputy Conservator of Forests","Applicant contended penalty amount was insufficient","Assessment of remaining trees still pending with Forest Department","Penalty amount directed to be utilized for plantation in the area"],"outcome_notes":"NGT disposed of the application directing the Deputy Conservator of Forests to complete pending penalty realization and assessment of remaining felled trees within 60 days, with penalty amount to be used for plantation, upholding the existing Rs. 2,80,000 penalty for 14 trees at Rs. 20,000 per tree under DPTA 1994.","_source_file":"NGT 7.pdf"},{"case_name":"Gautam Sharma v. State of Uttar Pradesh and Others","case_number":"O.A. No. 485/2022","bench":"NGT (Arun Kumar Tyagi, Member (Judicial) and Afroz Ahmad, Expert Member)","year":2023,"date_of_order":"17-07-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Alleged illegal mining of sand and murram over approximately 100 acres (far exceeding the leased 15 bighas) in the Eco Sensitive Zone of Tiger Reserve/Elephant Zone near River Khoh, Tehsil Nagina, District Bijnor, Uttar Pradesh; penalty of Rs. 37,59,200 previously imposed on M/s Brijwala Infra Solutions Pvt. Ltd. for illegal mining of 2100 cubic meters from an unauthorized khasra number, and mining permit cancelled","statute_violated":["EPA 1986","Environment Impact Assessment Notification 2006","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":40.47,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":3759200,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":3759200,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Joint Committee inspection found no ongoing illegal mining at the two leased sites at the time of inspection","Illegal mining of 2100 cubic meters was found at a separate unauthorized khasra no. 207 by M/s Brijwala Infra Solutions Pvt. Ltd.","Mining permit of M/s Brijwala Infra Solutions Pvt. Ltd. was cancelled by District Magistrate","Mining activities were carried out in proximity to Eco Sensitive Zone of Tiger Reserve/Elephant Zone and River Khoh","Environmental Clearances and NOCs from DFO were properly issued for the permitted sites"],"outcome_notes":"The NGT noted the Joint Committee report finding no active illegal mining at the inspected leased sites, but acknowledged that a penalty of Rs. 37,59,200 had already been imposed on M/s Brijwala Infra Solutions Pvt. Ltd. by the District Magistrate for illegal mining at an unauthorized site and its mining permit was cancelled; the full order was reserved and decided on 17-07-2023 with the text appearing incomplete at the extracted pages.","_source_file":"NGT 8.pdf"},{"case_name":"Gram Panchayat Kasarwadi v. Maharashtra State Vadar Samaj Sangh and Others","case_number":"Execution Application No. 08/2022(WZ) in Original Application No. 101/2017 (WZ)","bench":"NGT Western Zone Bench, Pune","year":2022,"date_of_order":"08-09-2022","applicant_type":"Individual","respondent_type":"Industry","violation_category":"Forest","specific_violation":"Illegal stone mining on reserved forest land (Gat No. 630/1-A, Village Kasarwadi, Taluka Hatkanangale, District Kolhapur) for over ten years without lawful permission","statute_violated":["Mines and Minerals (Development and Regulation) Act 1957","Water Act 1974","Air Act 1981","EPA 1986","Forest Conservation Act"],"affected_area_hectares":123.85,"affected_population":null,"duration_of_violation_years":10,"pollution_severity":"Severe","penalty_imposed":17033900,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":17033900,"penalty_per_hectare":137534.13,"restoration_ordered":true,"key_factors_cited":["Land was notified as reserved forest since 1953 making all mining activity illegal","Polluter Pays principle applied for environmental damage restoration","Mining conducted for over ten years though penalty levied only for one year","Value of entire mined mineral needs to be recovered as mineral is vested in State","Authorities who permitted illegal mining held equally responsible","Joint Committee report confirmed forest status of land in question"],"outcome_notes":"The execution application was disposed of with a direction to call for a compliance report from the Chief Secretary, Maharashtra within one month regarding whether the earlier order dated 20.12.2021 had been complied with; the Tribunal found the applicant's prayers to restrain possession of 123.85 hectares to be beyond the scope of the original order, while affirming that the penalty of Rs. 1,70,33,900/- already levied and the direction to recover the full value of illegally mined material and restore the environment on Polluter Pays principle remained operative.","_source_file":"NGT 9.pdf"},{"case_name":"Bhushan Kumar v. Govt. of NCT of Delhi and Others","case_number":"O.A. No. 522/2022","bench":"NGT Principal Bench, New Delhi","year":2023,"date_of_order":"18-09-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal scrap unit operated in residential area without DPCC consent; burning copper and silver wires causing air pollution and toxic smoke; iron welding causing noise pollution; encroachment on public footpath and CPWD premises","statute_violated":["Air (Prevention and Control of Pollution) Act 1981","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":100000,"compensation_awarded":40000,"remediation_cost_ordered":null,"total_liability":140000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Operation of scrap unit without DPCC consent in residential area","Burning of copper and silver wires causing toxic/poisonous smoke and respiratory problems to residents","Noise and air pollution from grinder, cutter and welding equipment","Encroachment on public footpath and CPWD premises","Unit found operational even after initial inspection and orders","Fire brigade had to be summoned due to burning incident on 22.03.2022"],"outcome_notes":"NGT directed DPCC to submit action plan for utilization of Rs. 40,000 environmental compensation recovered from project proponent; unit was sealed by SDM Karol Bagh; Rs. 1,00,000 challan imposed for encroachment and pollution; CPWD and MCD impleaded as additional respondents; matter listed for further consideration on 20.11.2023.","_source_file":"NGT 10.pdf"},{"case_name":"P. Raja Rao, Krishnagiri v. Commissioner, Geology & Mining Department, Government of Tamil Nadu and Others","case_number":"O.A. No. 175 of 2021 (SZ)","bench":"NGT Southern Zone, Chennai","year":2023,"date_of_order":"08-05-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal quarrying of granite, gravel and rough stone and unauthorized transportation of minerals in Krishnagiri District, Tamil Nadu","statute_violated":["EPA 1986","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":2,"pollution_severity":"Severe","penalty_imposed":3218118227,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":3218118227,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal quarrying of granite, gravel and rough stone by multiple offenders","Only Rs. 20,00,000 collected out of Rs. 321,81,18,227 penalty levied","231 vehicles seized for unauthorized transportation of minerals in 2021-22 and 2022-23","Illegal quarry owners permitted to pay penalty in installments","Permits granted to remove illegally quarried minerals before full penalty deposit","Pending appeal petitions before District Collector and Commissioner not yet disposed of"],"outcome_notes":"NGT Southern Zone noted alarming non-collection of penalties for illegal quarrying (only Rs. 20 lakh collected out of Rs. 321.81 crore levied), directed District Collector and Commissioner to file reasons for lapses, dispose of pending appeals within two months, and recover balance penalty within two months; matter listed for 17.07.2023.","_source_file":"NGT 11.pdf"},{"case_name":"P. Palaniappan, Salem District v. MoEF & CC and Others","case_number":"O.A. No. 211 of 2021 (SZ)","bench":"NGT Chennai Bench","year":2024,"date_of_order":"23-02-2024","applicant_type":"Individual","respondent_type":"Industry","violation_category":"Multiple","specific_violation":"Illegal quarry/crusher operations in gross violation of license/clearance conditions, including excess removal of rough stone, illegal removal of topsoil/gravel by multiple respondents","statute_violated":["EPA 1986","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":115431629,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":115431629,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Excess removal of rough stone beyond permitted quantities","Illegal removal of topsoil/gravel","Non-payment of penalties levied by Department of Mines and Geology","Concession for instalment payment deprecated as emboldening illegal operators","Further permissions/clearances to be withheld until full penalty payment","TNPCB environmental compensation exercise yet to be completed"],"outcome_notes":"Interim order directing that no further permissions, clearances, or lease deed executions be granted to defaulting respondents (R11-R15) until full payment of penalties levied by the Department of Mines and Geology and proposed environmental compensation by TNPCB; matter listed for final hearing on 02.04.2024.","_source_file":"NGT 12.pdf"},{"case_name":"Daulat Singh Kushwa v. Director, Geology and Mines and Others","case_number":"O.A. No. 60/2019 (CZ) (I.A. No. 86/2019)","bench":"NGT Principal Bench at New Delhi","year":2020,"date_of_order":"09-01-2020","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal operation of a stockyard (mining related) without due permission under law","statute_violated":["Mines and Minerals (Development and Regulation) Act","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Minor","penalty_imposed":254892,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":254892,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal operation of stockyard without due permission","Penalty already imposed and realised by Director, Geology and Mines","Stockyard confirmed non-operational at time of order"],"outcome_notes":"Application disposed of after the Director, Geology and Mines confirmed stoppage of illegal stockyard operations and realisation of a penalty of Rs. 2,54,892 from respondent no. 4, with directions for periodic inspection to prevent future illegal operation.","_source_file":"NGT 13.pdf"},{"case_name":"Sarvabhoum Bagali S/o Late Saragouda v. State of Karnataka Through its Director, Department of Mines and Geology and others","case_number":"O.A. No. 171 of 2020(SZ)","bench":"NGT Southern Zone Bench","year":2022,"date_of_order":"11-05-2022","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Large scale illegal sand mining using heavy machinery (JCB/Pokhland) in Krishna River bed at Joldahadgi Village, Devadurga Taluk, Raichur District, Karnataka, in violation of Sustainable Sand Mining Guidelines 2016 and EIA Notification 2006, resulting in creation of deep pits and drowning death of a teenage girl on 14.03.2020","statute_violated":["EPA 1986","EIA Notification 2006","Karnataka Minor Mineral Concession Rules 1994","Sustainable Sand Mining Management Guidelines 2016","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":null,"key_factors_cited":["Use of heavy machinery (JCB/Pokhland) for sand mining in violation of Sustainable Sand Mining Guidelines 2016 which mandates manual mining","Death of teenage girl Miss Shridevi who drowned in pit created by illegal mechanized sand mining on 14.03.2020","Mining lease conditions permitting mechanized mining contrary to applicable guidelines","Absence of Environmental Clearance condition in lease deeds as required under Karnataka Minor Mineral Concession Rules 1994","Repeated violations despite prior NGT orders and awareness of illegal practices","Deep pits created in river bed posing serious safety hazard to public"],"outcome_notes":"The judgment text provided is incomplete and does not include the final directions or quantum of compensation/penalty ordered by the NGT; the case concerned illegal mechanized sand mining causing a fatality and prior similar cases had resulted in compensation orders.","_source_file":"NGT 14.pdf"},{"case_name":"Tarsem Singh Pathania v. State of Punjab","case_number":"O.A. No. 811/2022","bench":"NGT Principal Bench, New Delhi","year":2023,"date_of_order":"31-08-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal excavation of sand/soil adjacent to agricultural land using machines like JCB, causing diversion of water flow of a rivulet, with apprehension of flooding and soil erosion","statute_violated":["EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":10281077,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":10281077,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal excavation of sand by brick kiln owner using heavy machinery","Diversion of water flow of rivulet in the area","Apprehension of flooding and soil erosion of agricultural land","Royalty/penalty of Rs. 1,02,81,077 imposed by Mining Department but not deposited by the violator"],"outcome_notes":"The NGT issued notices to the State of Punjab, Punjab PCB, District Magistrate Hoshiarpur, and the brick kiln owner Yashpal Gupta after a joint committee report confirmed illegal sand excavation and an unpaid penalty of Rs. 1,02,81,077 imposed by the Mining Department; the matter was listed for further hearing on 05.12.2023.","_source_file":"NGT 15.pdf"},{"case_name":"Rajender Kumar Bishnoi v. State of Rajasthan","case_number":"O.A. No. 843/2022","bench":"NGT (Sudhir Agarwal, Member (Judicial) and A. Senthil Vel, Expert Member)","year":2023,"date_of_order":"10-01-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Forest","specific_violation":"Illegal cutting of 250 Khejri trees (State tree of Rajasthan) without permission from competent authorities by solar power plant developer M/s AMP Energy Green Four Pvt. Ltd. in Badi Sidh, Bap, Phalodi, Jodhpur, Rajasthan","statute_violated":["NGT Act 2010","Rajasthan Tenancy Act 1955","Rajasthan Forest Act 1953","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":200000,"compensation_awarded":100000,"remediation_cost_ordered":null,"total_liability":300000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["250 Khejri trees (State tree of Rajasthan) illegally chopped without permission from any competent authority","Trees were buried inside the plant premises after cutting","Existing statutory penalty of Rs. 100 per tree under Rajasthan Tenancy Act 1955 deemed too meagre","Net present value of environmental services foregone forever used as basis for compensation","Solar plant developer (polluter pays principle) held accountable under Section 15 of NGT Act","Failure to plant replacement trees or undertake afforestation measures","Khejri tree is the State tree of Rajasthan and ecologically significant in desert environment"],"outcome_notes":"NGT directed M/s AMP Energy Green Four Pvt. Ltd. to plant at least 10 times the number of illegally felled trees (2500 trees) in the adjoining area to the satisfaction of the Forest Department, in default to deposit Rs. 2 lakhs for afforestation, and additionally pay compensation of Rs. 1 lakh based on net present value of environmental services lost, to be deposited with the District Magistrate, Jodhpur for environmental restoration.","_source_file":"NGT 17.pdf"},{"case_name":"Megh Singh and Others v. State of Rajasthan","case_number":"Original Application No. 209/2022","bench":"NGT (Physical Hearing with Hybrid VC Option), Arun Kumar Tyagi, Member (Judicial) and Afroz Ahmad, Expert Member","year":2023,"date_of_order":"03-04-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Forest","specific_violation":"Illegal and excessive unsustainable mining in Randhisar Pahari (part of Aravalli Range), mining beyond permitted area, violation of lease conditions and forest diversion norms, causing destruction of ecology and endangering inhabitants","statute_violated":["EPA 1986","Forest Conservation Act 1980","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":68.61,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":344334000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":344334000,"penalty_per_hectare":5020490.45,"restoration_ordered":true,"key_factors_cited":["Mining carried out beyond permitted area in violation of lease conditions","Surrounding 8-10 hillocks already disappeared due to unsustainable mining","Mining to depth of 250-500 feet by straight cutting of Randhisar Pahari endangering remaining structure","40 out of 42 mining leases cancelled by Mining Department","Penalties imposed in 2000 (Rs. 8,65,20,000), 2012 (Rs. 25,57,18,200) and 2021-22 (Rs. 79,96,800) for mining beyond permitted areas","Forest land transferred to Forest Department since 1981 and forest diversion permits violated","Environmental cover for 10 village panchayats destroyed"],"outcome_notes":"The NGT directed restoration measures, confirmed cancellation of 40 mining leases, ordered recovery of pending penalties from defaulting lessees, and directed compensatory afforestation, based on findings of illegal mining beyond permitted areas in the ecologically sensitive Aravalli Range.","_source_file":"NGT 18.pdf"},{"case_name":"M/s. Individual Versus Madhya Pradesh Pollution Control Board & Ors.","case_number":"Original Application No. 602/2018 (M.A. No. 1287/2018)","bench":"NGT Principal Bench, New Delhi","year":2018,"date_of_order":"24-08-2018","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal sand mining beyond permitted depth of 2 meters, without demarcation, using heavy machines, and in violation of Environmental Clearance conditions","statute_violated":["EPA 1986","Environment Impact Assessment Notification 2006"],"affected_area_hectares":8,"affected_population":null,"duration_of_violation_years":1,"pollution_severity":"Moderate","penalty_imposed":25709588,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":25709588,"penalty_per_hectare":3213698.5,"restoration_ordered":false,"key_factors_cited":["Violation of four conditions of Environmental Clearance established by Court Commissioner inspection","Sand mining done beyond permitted depth of 2 meters","Mining carried out without demarcation using heavy machines","Penalty assessed at Rs. 200 per cubic meter of sand excavated","Assessment made by a committee of five qualified persons","Applicant never challenged the inspection report or notice of violation"],"outcome_notes":"NGT dismissed the application challenging the MP PCB penalty order of Rs. 2,57,09,588/-, upholding the penalty imposed at Rs. 200 per cubic meter for approximately 1,28,457 cubic meters of illegally mined sand, finding the quantum neither excessive nor arbitrary as it was assessed by a qualified committee pursuant to prior Tribunal directions.","_source_file":"NGT 19.pdf"},{"case_name":"K. Ramesh Babu, Hyderabad v. Union of India, Rep. by its Secretary, MoEF&CC, New Delhi and Others","case_number":"Original Application No. 12 of 2023 (SZ)","bench":"NGT Southern Zone, Chennai","year":2023,"date_of_order":"18-10-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal and excess quarry excavation by leaseholders in Bhadradri Kothagudem District; non-recovery of penalties and non-levy of environmental compensation by Telangana SPCB","statute_violated":["EPA 1986","Mines and Minerals (Development and Regulation) Act"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Nine quarry leaseholders defaulted and were levied penalty of five times the excess excavation quantity","Only Rs. 30,000 and Rs. 40,000 recovered against penalties running into several crores","District Mineral Fund collected from only six violators","Telangana SPCB failed to levy environmental compensation despite identifying violators","Revision petitions filed by defaulters remain unresolved since December 2022"],"outcome_notes":"Interim procedural order directing Department of Mines and Geology to file a further report on penalty recovery and Telangana SPCB to file an additional report on environmental compensation, with the matter listed for 13.12.2023.","_source_file":"NGT 20.pdf"},{"case_name":"All India Kaimur People's Front v. Ministry of Environment Forest and Climate Change and Others","case_number":"Original Application No. 231/2022","bench":"NGT Principal Bench (By Video Conferencing) - Adarsh Kumar Goel (Chairperson), Sudhir Agarwal (Judicial Member), A. Senthil Vel (Expert Member)","year":2022,"date_of_order":"13-07-2022","applicant_type":"NGO","respondent_type":"Industry","violation_category":"Multiple","specific_violation":"Illegal sand/morrum mining using mechanised equipment (Poclain/JCB machines) without valid permits, beyond sanctioned permit areas, without District Survey Report or Environmental Clearance, within 1 km of forest area and Son River periphery, with abandoned unreclaimed mining pits","statute_violated":["EIA Notification 2006","Sand Mining Guidelines 2020","EPA 1986","Uttar Pradesh Minor Mineral (Concession) Rules 2021"],"affected_area_hectares":8.417,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":6620000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":6620000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Use of mechanised tools (Poclain/JCB machines) for sand mining without valid permits","Mining beyond sanctioned permit area","Absence of District Survey Report and Environmental Clearance","Mining within 1 km periphery of forest area and Son River","Abandoned unreclaimed mining pits posing risk to living creatures","Mining below ground water level","Penalties already imposed by Mining Department for specific violations"],"outcome_notes":"NGT directed joint committee comprising SEIAA UP, State PCB and District Magistrate Sonbhadra to investigate illegal sand mining by multiple permit holders; State PCB filed report confirming violations including use of mechanised machinery, mining beyond permitted areas, and abandoned unreclaimed pits, recommending imposition of environmental compensation against the violating permit holders.","_source_file":"NGT 21.pdf"},{"case_name":"Madan Lal v. State of Uttarakhand and Others","case_number":"O.A. No. 97/2024","bench":"NGT New Delhi Bench","year":2024,"date_of_order":"25-09-2024","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal mining of sand, boulder, and bajri using heavy machinery (JCB) in Tons River area in Kanasar Range, Dehradun, Uttarakhand, including illegal storage and transportation of minerals","statute_violated":["NGT Act 2010","Uttarakhand Minerals (Prevention of Illegal Mining, Transport and Storage) Rules 2021"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":143435,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":143435,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal excavation of sub-minerals found at 5 places in Tons River measuring 384.90 cubic metres","Illegal storage of 296.11 cubic metres of sand by Gyara Singh and 551.40 cubic metres by Vijan Singh","Royalty demands raised: Rs. 74,619 on Gyara Singh and Rs. 1,38,953 on Vijan Singh","Penalties imposed on transporters totalling Rs. 1,42,775 plus trust fees of Rs. 660","Environmental Compensation also imposed on respondents 5 and 6 vide orders dated 20.09.2024","Allegation against Gram Pradhan Diwan Singh not found substantiated","State had taken preventive measures including posting security guards and conducting raids"],"outcome_notes":"Application disposed of as authorities had already taken action including seizure of illegally mined minerals, imposition of royalty demands and penalties on violators, and Environmental Compensation on respondents 5 and 6, with no further orders found necessary.","_source_file":"NGT 22.pdf"},{"case_name":"Omaram Banjara v. State of Rajasthan and Others","case_number":"O.A. No. 539/2022","bench":"NGT Principal Bench, New Delhi","year":2023,"date_of_order":"27-03-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal mining of soil from Goucher (Pasture) land, public ponds and water bodies of nearby villages, and uprooting of thousands of trees in Chotila, Tehsil Rohat, District Pali, Rajasthan by Nayara Energy company through its contractors","statute_violated":["EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":790000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":790000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal mining of soil from Goucher/Pasture land and public water bodies","Uprooting of thousands of trees causing environmental damage","Penalty of Rs. 7,90,000 imposed by Joint Committee on contractors M/s. NMC Industries Railway Siding and M/s. SP Constructions","Non-appearance of key State respondents necessitating further directions"],"outcome_notes":"This is an interim order directing impleadment of additional respondents (Director Mines and Geology, M/s. NMC Industries, M/s. SP Constructions) and noting a Joint Committee-imposed penalty of Rs. 7,90,000 on the contractors for illegal soil mining and tree uprooting; matter listed for further consideration on 27.07.2023.","_source_file":"NGT 24.pdf"},{"case_name":"Lalit Gulati and Another v. Union of India and Others","case_number":"Original Application No. 473/2023","bench":"NGT Principal Bench, New Delhi","year":2023,"date_of_order":"08-11-2023","applicant_type":"Individual","respondent_type":"Industry / Municipal Body / Central Government","violation_category":"Solid Waste","specific_violation":"Hazardous dumping of garbage and solid waste directly on roads in Udyog Vihar, Gurugram by concessionaire Eco Green Energy Pvt. Ltd. and Municipal Corporation Gurugram, violating MSW Rules 2016","statute_violated":["Solid Waste Management Rules 2016","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":175000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":175000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Heaps of solid waste and other waste found dumped along roads in open areas confirmed by site inspection","Concessionaire Eco Green Energy Pvt. Ltd. committed 20 lapses/defaults within June-August 2023","Municipal Corporation Gurugram found to have violated MSW Rules 2016","Widespread public protests triggered by the waste dumping situation","Risk to public health and environmental damage"],"outcome_notes":"Interim order directing Respondent No. 4 to file action taken report on termination and blacklisting of concessionaire within two months; penalty of Rs. 1,75,000 already imposed by Respondent No. 4 on concessionaire for 20 defaults; matter listed for further hearing on 23.01.2024.","_source_file":"NGT 25.pdf"},{"case_name":"Anil Kumar Singh versus State of Jharkhand and Others","case_number":"O.A. No. 476/2018 (EZ) (Earlier O.A. No. 44/2014 (EZ))","bench":"NGT Principal Bench, New Delhi","year":2018,"date_of_order":"01-10-2018","applicant_type":"Individual","respondent_type":"Municipal Body","violation_category":"Solid Waste","specific_violation":"Failure by Ranchi Municipal Corporation to obtain Environmental Clearance for landfill site for disposal of municipal solid waste, with prolonged procrastination since 2017","statute_violated":["EPA 1986","Solid Waste Management Rules 2016"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":200000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":200000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Prolonged procrastination by Ranchi Municipal Corporation in obtaining Environmental Clearance since 2017","Failure to comply with Environmental Clearance requirements for municipal solid waste landfill site","Conditional penalty imposed to compel compliance within one month"],"outcome_notes":"Tribunal granted one month's time to Ranchi Municipal Corporation to submit required documents for Environmental Clearance for landfill site, with a conditional penalty of Rs. 2 Lakhs to be imposed for non-compliance, along with directions for action against responsible officers.","_source_file":"NGT 26.pdf"},{"case_name":"Narmathaa Textiles Limited v. Tamil Nadu Pollution Control Board and Another","case_number":"Application No. 166 of 2017 (SZ)","bench":"NGT Southern Zone, Chennai","year":2017,"date_of_order":"24-10-2017","applicant_type":"Industry","respondent_type":"State Government","violation_category":"Water","specific_violation":"Discharge of trade effluent (60 KLD) from bleaching and printing textile unit without valid consent renewal; non-payment of full penalty imposed by Madras High Court for effluent discharge violations","statute_violated":["Water Act 1974","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":3060000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":3060000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Unit was under closure from 2007 to 2016 due to SARFAESI proceedings and financial crisis","Effluent discharge quantity remained at 60 KLD and was never increased beyond original consent","Applicant had partially paid penalty (Rs. 10,00,000 out of Rs. 30,60,000)","Absence of enabling provision in G.O. for exempting consent fee during non-operational period","Impact on large number of employees if heavy consent fee charged during closure period","Board directed to exclude non-operational period for consent fee calculation but penalty liability cannot be waived"],"outcome_notes":"Application allowed directing TNPCB to recalculate consent fee excluding the period when the unit was not functioning (2007-2016), while affirming that penalty liability of Rs. 30,60,000 (with Rs. 20,60,000 balance) cannot be waived, and permitting the applicant to request payment by instalments.","_source_file":"NGT 27.pdf"},{"case_name":"Birendra Kumar Pegwal v. State of Uttarakhand","case_number":"Original Application No. 743/2018","bench":"NGT Principal Bench, New Delhi","year":2019,"date_of_order":"22-08-2019","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal river bed mining along Song River, Suswa River and Jakhan River at Doiwala, District Dehradun, without Environmental Clearance and non-compliance with EC conditions by authorized miners including mining beyond permissible depth","statute_violated":["EPA 1986","Environment Impact Assessment Notification 2006","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":7057774,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":7057774,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal mining without Environmental Clearance at multiple river sites","146 vehicles seized in 2018 for illegal transportation of river bed materials","Authorized miners found non-compliant with EC conditions including mining beyond permissible depth of 1.5 metres","Need for compensation to have nexus to both cost of mined material and cost of reversing ecological damage","Direction for UEPPCB to develop criteria for assessment of environmental compensation"],"outcome_notes":"Application disposed of with direction to authorities to maintain vigil against illegal mining and for UEPPCB to develop criteria for assessment of environmental compensation; a penalty of Rs. 70,57,774 had already been imposed by the Department of Geology and Mining on authorized miner GMVN for deviation in Mining Plan.","_source_file":"NGT 28.pdf"},{"case_name":"Khem Chand v. State of Uttar Pradesh and Others","case_number":"M.A. No. 53/2024 in Original Application No. 754/2022","bench":"NGT Principal Bench, New Delhi","year":2024,"date_of_order":"08-05-2024","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Water","specific_violation":"Illegal extraction of groundwater for commercial purpose in an over-exploited residential area (Baradari, E-Block, Nehru Nagar-II, Ghaziabad, U.P.) and sale of extracted groundwater without authorization","statute_violated":["Water Act 1974","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":200000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":200000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Illegal establishment of groundwater extraction plant in an over-exploited area","Commercial extraction and sale of groundwater without authorization","Non-deposit of penalty imposed by District Groundwater Authority","Plant sealed and closure order passed by authorities","Inadequate action taken by joint committee members"],"outcome_notes":"The Tribunal disposed of the M.A. directing the District Magistrate/Chairman, District Groundwater Management Authority, Ghaziabad to file an action taken report within three months, primarily to ensure recovery of the Rs. 2 lakh penalty imposed on Dinesh Kasana for illegal groundwater extraction that remained unpaid.","_source_file":"NGT 29.pdf"},{"case_name":"Nagar Palika Parishad, Vrindavan and Others v. Madhumangal Shukla and Others","case_number":"O.A. No. 136 of 2015 & O.A. No. 06 of 2017","bench":"NGT Principal Bench, New Delhi","year":2020,"date_of_order":"31-07-2020","applicant_type":"Municipal Body","respondent_type":"State Government","violation_category":"Solid Waste","specific_violation":"Unregulated dumping of solid waste in flood plains of Yamuna, failure to scientifically manage legacy waste at Vrindavan MSW site, inadequate leachate collection, choked leachate drains, and failure to undertake bioremediation of 1.80 lakh tons of legacy waste at Nagla Kolhu","statute_violated":["Municipal Solid Waste Management Rules 2016","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":5,"pollution_severity":"Severe","penalty_imposed":50000000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":50000000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Failure to undertake bioremediation of 1.80 lakh tons of legacy waste at Nagla Kolhu","Leachate drain found choked and no permanent pipeline from collection tank to STP","Processing capacity inadequate to tackle legacy waste beyond day-to-day processing","Continued non-compliance over more than three years of Tribunal monitoring","Inadequate action taken by authorities limited to low-level personnel","Risk of defeat of entire remediation exercise if bioremediation not commenced"],"outcome_notes":"The Tribunal accepted the Oversight Committee's recommendation that bioremediation must commence at Nagla Kolhu within 3 months failing which a penalty of Rs. 5 crores would be imposed on the UP Government, and directed continued monitoring with a status report due by 31.12.2020.","_source_file":"NGT 30.pdf"},{"case_name":"News Item Titled 'Landslide horror in Rajasthan Village: Hill breaks apart with explosion-like roar after heavy rain; locals blame mining menace' appearing in The Times of India","case_number":"O.A. No. 117/2025(CZ) (Earlier O.A. No. 387/2025-PB)","bench":"NGT Central Zone Bench (Before Sheo Kumar Singh, Member (Judicial) and Sudhir Kumar Chaturvedi, Expert Member)","year":2026,"date_of_order":"20-01-2026","applicant_type":"Suo Motu","respondent_type":"Industry","violation_category":"Multiple","specific_violation":"Illegal and unregulated mining activities near Nari Village, Chirawa, Rajasthan causing landslides, uncontrolled blasting resulting in cracks in school building and nearby homes, mining not conducted as per regulations, and violations of environmental norms by seven private mining leaseholders","statute_violated":["EPA 1986","Water Act 1974","Air Act 1981","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":null,"key_factors_cited":["Illegal and unregulated mining activities by private mining contractors","Landslide caused hill to break apart with explosion-like sound near Nari Village","Visible cracks developed in nearby school building due to uncontrolled blasting","Seven mining leases found operational on the hill with non-standard procedures","Mining operations not conducted in accordance with regulations","Distance between mining lease and inhabited land only 50-100 meters","Risk of further collapses during monsoon due to weakened hill structures","Prior similar collapse in Mining Lease No. 20/87 approximately six months earlier"],"outcome_notes":"Interim order stage — NGT took suo motu cognizance based on Times of India news report, constituted a joint inspection committee, directed suspension of all mining operations at Nari Pahari, and was awaiting the committee's final report; no final penalty or compensation quantum determined in this order.","_source_file":"NGT 31.pdf"},{"case_name":"Sushil Kumar v. Union of India and Others","case_number":"Appeal No. 14/2021 (WZ)","bench":"NGT Principal Bench, New Delhi","year":2021,"date_of_order":"09-04-2021","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Coastal","specific_violation":"Illegal construction on Government land in violation of CRZ Notification 1991 at Survey No. 119/1 of village Siolim, Bardez, Goa","statute_violated":["CRZ Notification 1991","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":500000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":500000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Illegal construction found on Government land","Violation of CRZ Notification 1991","Encroachment on Government land confirmed by Collector's report","Lessor admitted land was government land and he was only a tenant","Appellant as licensee cannot have higher rights than the person from whom property was taken on rent"],"outcome_notes":"NGT dismissed the appeal against GCZMA's order directing sealing of illegally constructed property on Government land and upholding penalty/compensation of Rs. 5,00,000/- for CRZ violation, holding that the appellant as licensee had no greater rights than the lessor who had no title to the government land.","_source_file":"NGT 32.pdf"},{"case_name":"News Item titled 'Narmada Nadi Se Barghi Bandh Tak Nadiyon Se Ret Nikal Rahe Mafia' appearing in DB Star dated 25.04.2025 v. M.P. Pollution Control Board","case_number":"O.A. No. 79/2025(CZ) (Earlier O.A. No. 222/2025-PB)","bench":"NGT Bhopal Bench","year":2025,"date_of_order":"17-09-2025","applicant_type":"Suo Motu","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Rampant illegal sand mining activities along the Narmada River extending up to Bargi Dam near Jabalpur, Madhya Pradesh, using heavy machinery to extract sand from the riverbed, illegal storage exceeding permitted limits, and unauthorized transportation during mining ban hours","statute_violated":["Mines and Minerals (Development and Regulation) Act 1957","Madhya Pradesh Mineral (Prevention of Illegal Mining, Transportation and Storage) Rules 2022","Sustainable Sand Mining Management Guidelines 2016","Enforcement and Monitoring Guidelines for Sand Mining 2020"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Joint committee inspection found no evidence of illegal sand mining or unauthorized dump sites at inspected locations during monsoon season","Mining Department had already imposed and recovered penalty of Rs. 1,02,39,413 in 161 cases in FY 2024-25","Mining Department recovered penalty of Rs. 58,99,743 in 37 cases in FY 2025-26","55 cubic meters of illegally stored sand was seized and japtinama prepared","Peak monsoon water levels restricted access to certain sites during inspection"],"outcome_notes":"The Tribunal disposed of the application after noting penalties already imposed by the Mining Department under MMDR Act, directing respondents to comply with Sand Mining Guidelines and MP Mineral Rules and directing MPPCB to periodically monitor environmental norm violations, with no fresh monetary penalty imposed by NGT.","_source_file":"NGT 33.pdf"},{"case_name":"Anuj Kumar v. State of Haryana","case_number":"O.A. No. 643/2019","bench":"NGT Principal Bench, New Delhi","year":2020,"date_of_order":"21-01-2020","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal sand mining beyond permitted depth at Village Rana Majra, District Panipat, Haryana, with four dumpers found engaged in unauthorized extraction","statute_violated":["Haryana Minor Mineral Concession, Stocking and Transportation of Minerals and Prevention of Illegal Mining Rules 2012","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":286019,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":286019,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Illegal mining beyond permitted depth","Four dumpers seized engaged in unauthorized mining","Security amount confiscated and mining permit cancelled","Penalty imposed by Mining Department on owner","Dumpers released after deposit of Rs. 88,000"],"outcome_notes":"Application disposed of with Mining Department having imposed penalty of Rs. 1,98,019 on owner and Rs. 88,000 deposit for release of seized dumpers; State PCB directed to assess and recover compensation for environmental restoration and maintain continued vigil against illegal mining activities.","_source_file":"NGT 34.pdf"},{"case_name":"M/s. Mewat Stone Crushing Co. Versus Rajasthan State Pollution Control Board","case_number":"Appeal No. 02/2013","bench":"NGT Central Zonal Bench, Bhopal","year":2014,"date_of_order":"24-01-2014","applicant_type":"Industry","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal mining carried out at the site of the stone crusher","statute_violated":["EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":null,"penalty_imposed":800000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":800000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal mining at stone crusher site","Case registered against appellant by Rajasthan State Pollution Control Board"],"outcome_notes":"Interim procedural order adjourning matter to 10.03.2014 for final arguments; penalty of Rs. 8,00,000 imposed on appellant for illegal mining, with appellant seeking time to deposit the same.","_source_file":"NGT 35.pdf"},{"case_name":"Sunkara Swamy Naidu Welfare Organization v. Union of India and Others","case_number":"Original Application No. 184/2017(SZ)","bench":"NGT Southern Zone Bench (by Video Conferencing), with Adarsh Kumar Goel (Chairperson), K. Ramakrishnan (JM), Sudhir Agarwal (JM), Satyagopal Korlapati (Expert Member), A. Senthil Vel (Expert Member)","year":2022,"date_of_order":"19-05-2022","applicant_type":"NGO","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal sand mining in CRZ area in Gowthami and Vurudha Gowthami Godavari River and its tributaries, rivulets, channels, river mouth and estuary from Yanam Region (Puducherry) to Kotipalli Village (Andhra Pradesh), without Environmental Clearance or permission, violating CRZ Notification 2011 and MMDR Act 1957","statute_violated":["CRZ Notification 2011","Environment Protection Act 1986","Mines and Minerals (Development and Regulation) Act 1957","AP WALTA Act 2002","AP WALTA Rules 2004","Puducherry Minor Mineral (Concession) Rules 1977"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Illegal sand mining confirmed in CRZ area without any Environmental Clearance or permission","Mining taking place beyond permitted area boundaries and beyond permitted depth (1.8m to 3.2m vs permitted 1m)","Violation of CRZ Notification 2011 which prohibits sand mining in CRZ areas","No sand thickness assessment conducted before mining activity","No CCTV cameras or weigh-bridges installed as required by new sand mining policy","Polluter Pays principle and recovery of compensation equal to value of mined material under MMDR Act Section 21(5)","Threats to bridges, riverbanks, groundwater table, aquatic and riparian habitats","Approximately 300 truck/tractor loads of sand transported illegally per day causing revenue loss to governments","No impact assessment conducted as required under Deepak Kumar (2012) 4 SCC 629"],"outcome_notes":"The Tribunal found confirmed illegal sand mining in CRZ area along 23 km stretch of Godavari River, directed remedial action including prosecution for CRZ Notification violation and recovery of compensation on Polluter Pays principle equal to the value of mined material under MMDR Act Section 21(5); specific monetary quantum not ascertainable from the extracted text.","_source_file":"NGT 36.pdf"},{"case_name":"Soubhagya Ranjan and Others v. State of Odisha and Others","case_number":"O.A. No. 91/2024/EZ (Earlier OA 140/2024/PB)","bench":"NGT Eastern Zone Bench, Kolkata","year":2024,"date_of_order":"06-08-2024","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal sand mining by lessee Sri Sachin Kumar Sahoo without proper environmental clearance or compliance","statute_violated":["EPA 1986","Environment Impact Assessment Notification 2006"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":3856710,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":3856710,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal sand mining by lessee","Penalty of Rs. 38,56,710 imposed on lessee","Additional demand of Rs. 23,97,042 towards royalty, additional charge, DMF, EMF, surface rent, dead rent and TCS","Further unpaid demand of Rs. 59,93,004.50 raised against lessee","Environmental Compensation not yet determined by SEIAA"],"outcome_notes":"Interim procedural order directing impleadment of lessee Sri Sachin Kumar Sahoo as Respondent No. 5, issuing notice to him and directing SEIAA Odisha to file counter-affidavit with computation of Environmental Compensation; matter listed for 20.09.2024.","_source_file":"NGT 37.pdf"},{"case_name":"Vinod Kumar Kori v. State of Madhya Pradesh and Others","case_number":"Original Application No. 337/2014 (CZ) in M.A. Nos. 476/2018 & 477/2018","bench":"NGT Central Zonal Bench, Bhopal","year":2019,"date_of_order":"16-07-2019","applicant_type":"Individual","respondent_type":"Municipal Body","violation_category":"Multiple","specific_violation":"Continued operation of slaughter house in a commercial and residential area in Jinsi, Bhopal in violation of environmental and pollution norms, and failure to relocate/shift slaughter house to a new site as ordered by the Tribunal","statute_violated":["EPA 1986","Water Act 1974"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":5,"pollution_severity":"Moderate","penalty_imposed":4570000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":4570000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Slaughter house located in commercial and residential area causing pollution","Non-compliance with Tribunal's order dated 30.09.2015 to close/relocate slaughter house","Repeated extensions granted but construction of new slaughter house not even started","Supreme Court upheld earlier NGT order requiring relocation","Delay from 31.03.2018 deadline to 30.06.2019 resulting in Rs. 10,000/- per day penalty accumulation"],"outcome_notes":"The Tribunal directed recovery of accumulated penalty of Rs. 45,70,000/- (at Rs. 10,000/- per day up to 30.06.2019) from the Rs. 2 crore performance guarantee, ordered enhanced performance guarantee of Rs. 5 crores, and directed the new slaughter house to be made operational by 31.12.2019 with continued daily penalty until compliance.","_source_file":"NGT 38.pdf"},{"case_name":"Residents of Gram Panchayat Varahiya v. State of M.P.","case_number":"O.A. No. 739/2018 (I.A. No. 364/2019 & I.A. No. 365/2019)","bench":"NGT Principal Bench, New Delhi","year":2019,"date_of_order":"30-05-2019","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Air","specific_violation":"Illegal operation of stone crushers causing dust pollution in prohibited/siting non-compliant zones, with uncovered conveyor belts, no water sprinklers, no wind-approaching walls, and inadequate pollution control measures","statute_violated":["EPA 1986","Air (Prevention and Control of Pollution) Act 1981"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":143500000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":143500000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Non-compliance with consent conditions and pollution control directions","Operation in prohibited/siting non-compliant zones","Uncovered conveyor belts and inadequate dust suppression systems","Absence of water sprinklers and wind-approaching walls","No records of quantity received and dispatched during inspection period","Failure to submit safety plan as per MPCB Guidelines 2004","Polluter Pays principle applied for environmental damage","Damage to air quality, agricultural production, and health issues identified"],"outcome_notes":"NGT directed statutory authorities to recover financial penalties totalling Rs. 1,43,50,000 from 17 non-compliant stone crushers on the Polluter Pays principle, ordered suspension of mining leases and CTOs for units in prohibited zones, dismissed intervention applications filed by affected stone crushers, and directed CPCB to develop a mechanism within three months to assess damage to air quality, agricultural production, and health.","_source_file":"NGT 39.pdf"},{"case_name":"Tribunal on its own motion Suo Motu based on News item published in Eenadu Telugu News Paper, Andhra Pradesh Edition, Kurnool District, dated 20-07-2021 v. Chief Secretary to Government of Andhra Pradesh and Others","case_number":"Original Application No. 179 of 2021(SZ)","bench":"NGT Southern Zone, Chennai","year":2023,"date_of_order":"12-10-2023","applicant_type":"Suo Motu","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal mining of Potstone (Naparallu) without leaving margins on either side of roads; 4 leaseholders encroached into buffer areas and approximately 25 non-leaseholders conducting illegal mining in Palkur-Ramakrishnapuram Road Section and Kolimigund Mandals of Nandyal District","statute_violated":["EPA 1986","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":20792621,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":20792621,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Encroachment into buffer areas by 4 leaseholders","Approximately 25 non-leaseholders conducting illegal mining","Quantity excavated measured and penalty imposed but not recovered","Demand notice sent in March 2022 but no amount realized","Department of Mines and Geology failed to cancel leases pending recovery"],"outcome_notes":"The NGT directed the Department of Mines and Geology to obtain a report from the Vigilance and Enforcement Department regarding recovery of pending penalties (including Rs. 2,07,92,621 from one violator alone) and adjourned the matter to 30-11-2023 for a further compliance report.","_source_file":"NGT 40.pdf"},{"case_name":"Anwar Hussain Ansari, Jhamumo Alpsankhayak Morcha v. State of Jharkhand","case_number":"Original Application No. 809 of 2018","bench":"NGT Principal Bench (Before Adarsh Kumar Goel, Chairperson; S.P. Wangdi, Member (Judicial); Satyawan Singh Garbyal, Member (Expert); Nagin Nanda, Member (Expert))","year":2020,"date_of_order":"17-07-2020","applicant_type":"NGO","respondent_type":"Industry","violation_category":"Multiple","specific_violation":"Aditya Birla Chemicals, Rehla discharged untreated/partially treated chemical effluents into Chhaliya Drain and Bhelwa River (confluencing into North Koel River), causing groundwater and surface water contamination from fly ash and brine sludge; failure to achieve Zero Liquid Discharge; illegal brine sludge lagoon overflow; bypassing of untreated domestic wastewater; non-maintenance of hazardous waste authorizations and logbooks","statute_violated":["Water (Prevention and Control of Pollution) Act 1974","Environment Protection Act 1986","Hazardous Waste (Management, Handling and Transboundary Movement) Rules"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":1.49,"pollution_severity":"Severe","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Continuous discharge of untreated/partially treated effluent into Chhaliya Drain and Bhelwa River over 545 days","Highly acidic upstream pH (3.0) with high TDS, Chloride, Sodium, Potassium indicating shock chemical load","Contamination of North Koel River downstream via Bhelwa River confluence","Brine sludge lagoon capacity exhausted with indiscriminate disposal of ~50 MT/day","Failure to achieve Zero Liquid Discharge (ZLD) as required","Bypassing of untreated domestic wastewater into Bhelwa River","Absence of valid Water Resource Department permission since 01.04.2017","Non-compliance with Hazardous Waste Authorization requirements","Red category industrial sector with high pollution index (PI=80)","Environmental Compensation formula applied: EC = P1 × N × R × S × LF (N=545 days, R=250, S=1.5, LF=1.25)"],"outcome_notes":"The Tribunal considered a joint CPCB-SPCB inspection report dated 14.02.2020 confirming ongoing untreated effluent discharge into multiple water bodies by Aditya Birla Chemicals; environmental compensation was being calculated using the CPCB formula (PI=80, N=545 days, R=250, S=1.5, LF=1.25) though the final quantum and remediation orders were not fully reproduced in the available text.","_source_file":"NGT 41.pdf"},{"case_name":"Premchand Guleria & Anr. Versus Union of India & Ors.","case_number":"O.A. No. 27 of 2014 (M.A. No. 92/2014, M.A. No. 140/2014, M.A. No. 314/2014 & M.A. No. 752/2014)","bench":"NGT Principal Bench, New Delhi","year":2014,"date_of_order":"03-11-2014","applicant_type":"Individual","respondent_type":"Industry","violation_category":"Forest","specific_violation":"Illegal operation of crusher and unauthorized quarrying activity in forest land (Khasra No. 752/3 'Bagicha Varani Aval') without permission under the Forest (Conservation) Act","statute_violated":["Forest (Conservation) Act 1980"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":32935000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":32935000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal operation of crusher by Respondent No. 6","Quarrying activity in forest land without Forest (Conservation) Act permission","Non-payment of balance penalty/compounded amount of Rs. 3,29,35,000/-"],"outcome_notes":"Interim order directing Respondent No. 6 to disclose whether balance penalty/compounded amount of Rs. 3,29,35,000/- has been paid and whether Forest (Conservation) Act permission was obtained for quarrying; matter listed for further hearing on 17 November 2014.","_source_file":"NGT 42.pdf"},{"case_name":"Ritisha Gond D/o Gopal Gond v. Union of India and Others","case_number":"O.A. No. 1050/2024 (IA No. 362/2024)","bench":"NGT Principal Bench, New Delhi","year":2024,"date_of_order":"09-08-2024","applicant_type":"Individual","respondent_type":"Industry","violation_category":"Multiple","specific_violation":"Illegal mining by exceeding approved lease area, blasting within 30-150 metres of residential habitation (below the mandated 200 metre minimum distance), and mining up to 100 ft depth directly affecting the flow of river Son","statute_violated":["EPA 1986","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":8800000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":8800000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal mining beyond approved lease area","Blasting within prohibited distance (30-150 m) from residential habitation, violating 200 m minimum set in O.A. No. 304/2019","Mining up to 100 ft depth affecting flow of river Son","Prior finding of violation in Arazi No. 5006 Kha with penalty of Rs. 88 lakhs already imposed"],"outcome_notes":"The Tribunal issued notice to respondents and directed service of notice and affidavit of compliance, noting that a penalty of Rs. 88 lakhs had already been imposed on Respondent No. 15 for prior violations, with the present application raising substantial issues of environmental norm compliance including illegal blasting near habitations and impact on river Son.","_source_file":"NGT 43.pdf"},{"case_name":"Dashrath Singh Parihar vs State of Madhya Pradesh and Others","case_number":"O.A. No. 110/2023(CZ) (O.A. No. 462/2021-PB)","bench":"NGT Central Zone Bench (Before Sheo Kumar Singh, Member (Judicial) and Dr. Afroz Ahmad, Expert Member)","year":2023,"date_of_order":"11-10-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Forest","specific_violation":"Illegal stone mining in reserved forest area of Mohangarh, Khairona Beet, Forest Division of District Shivpuri, Madhya Pradesh, causing environmental damage, removal of trees, and creation of mining pits over multiple years","statute_violated":["Forest Conservation Act 1980","Mines and Minerals (Development and Regulation) Act 1957","Environment Protection Act 1986","Wildlife Protection Act 1972"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":10,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Illegal mining confirmed by Joint Committee site inspection on 28.02.2022","Google imagery analysis showed illegal mining running for past many years with increased activity in recent years","Overburden dumped in surrounding areas causing land degradation","Trees and plant roots found removed from the plantation area","Mining pits created within plantation boundary area affecting sheesham and kher plants","Mining undertaken by residents of four local villages","High incidence of illegal mining cases across Madhya Pradesh causing environmental degradation and revenue loss","Need for accountability of Forest/Mining/Revenue officers for inaction and negligence"],"outcome_notes":"The Tribunal directed preparation of an action plan for reclamation of illegally mined areas including afforestation and landscaping, constituted a high-level Joint Committee of Principal Secretaries and DGP to review statewide illegal mining data and recommend policy reforms, and sought action taken reports within specified timelines; no specific monetary penalty or compensation amount was quantified in this interim order.","_source_file":"NGT 44.pdf"},{"case_name":"In re: News item published in The Hindu dated 11.07.2022 titled 'Villagers' stir against solar plants protects khejri trees'","case_number":"Original Application No. 504/2022","bench":"NGT Principal Bench, New Delhi","year":2022,"date_of_order":"19-10-2022","applicant_type":"Suo Motu","respondent_type":"Industry","violation_category":"Forest","specific_violation":"Illegal chopping of 250 Khejri trees (State tree of Rajasthan) without permission from any competent authority for establishment of a solar power plant at Badi Sid region, Tehsil Phalodi, Jodhpur District, Rajasthan; trees were buried inside the plant premises","statute_violated":["NGT Act 2010 (Section 15)","Rajasthan Tenancy Act 1955 (Sections 83 and 84)","Rajasthan Forest Act 1953"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":200000,"compensation_awarded":100000,"remediation_cost_ordered":null,"total_liability":300000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Illegal chopping of 250 Khejri trees without permission from any competent authority","Khejri is the State tree of Rajasthan, causing hurt to sentiments of nearby villagers","Trees were buried inside plant premises to conceal the violation","Net present value of environmental services foregone forever","Application of polluter pays principle under Section 15 of NGT Act","Inadequacy of existing penalty provisions under Rajasthan Tenancy Act 1955 (only Rs. 100 per tree)"],"outcome_notes":"NGT directed M/s AMP Energy Green Four Pvt. Ltd. to plant at least 10 times the number of illegally felled trees (2500 trees) or deposit Rs. 2 lakhs with the Forest Department for afforestation, and additionally pay compensation of Rs. 1 lakh to the District Magistrate, Jodhpur for environmental restoration, based on the net present value of environmental services lost due to illegal felling of 250 Khejri trees.","_source_file":"NGT 45.pdf"},{"case_name":"Santosh Kumar Gupta v. Bihar State Pollution Control Board and Others","case_number":"Original Application No. 237/2024/EZ","bench":"NGT Eastern Zone Bench","year":2025,"date_of_order":"07-01-2025","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Water","specific_violation":"Natural pond (Mansarovar) allegedly used for garbage dumping causing water and air pollution, foul smell and insects in surrounding residential area","statute_violated":["EPA 1986","Water Act 1974"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["High Court of Patna had already adjudicated the same dispute on identical facts after calling for counter-affidavit","High Court found allegations of pond being used as dumping ground to be incorrect","Respondent authorities had already taken steps including demarcating garbage separation area and erecting warning boards","No fresh directions required as constitutional court had already disposed of the matter","Application was on same lines as the writ petition filed before Patna High Court"],"outcome_notes":"NGT declined to interfere and dismissed the Original Application as the Patna High Court had already adjudicated the identical dispute and found that the authorities had taken adequate steps for pond protection, rendering no case for fresh intervention.","_source_file":"NGT 46.pdf"},{"case_name":"M/s. Vikas Developers and another v. Chief Officer, Lonavala Municipal Council and others","case_number":"Review Application No. 15/2020 (WZ) in Original Application No. 64/2020 (WZ)","bench":"NGT Principal Bench, New Delhi (By Video Conferencing)","year":2021,"date_of_order":"28-07-2021","applicant_type":"Industry","respondent_type":"Municipal Body","violation_category":"Multiple","specific_violation":"Failure by Lonavala Municipal Council to complete court-directed environmental restoration work funded by polluter (M/s. Vikas Developers) within prescribed timeframe; Rs. 40 lakhs deposited for restoration kept unused by LMC","statute_violated":["EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":4000000,"total_liability":4000000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Rs. 40 lakhs deposited by polluter for environmental restoration was kept unused by LMC","Interest accrued on unused restoration funds to be directed for environmental purposes via CPCB","No illegality or irregularity found in the impugned order directing interest to CPCB","Amount relates to environmental damage and must be used for environmental purposes"],"outcome_notes":"Review application dismissed; NGT upheld the earlier order directing LMC to complete restoration work within 90 days and transfer accrued interest on the Rs. 40 lakh deposit to CPCB for environmental purposes, rejecting the applicant's claim for return of interest and daily penalty against LMC.","_source_file":"NGT 47.pdf"},{"case_name":"Ganeshdan Beetu v. State of Rajasthan","case_number":"O.A. No. 834/2024","bench":"NGT Principal Bench, New Delhi","year":2024,"date_of_order":"27-08-2024","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Forest","specific_violation":"Illegal cutting of Khejri trees (State tree of Rajasthan) during night by M/s Ayana Renewable Power Pvt. Ltd. while developing a Solar Power Plant at village Kanasar, Tehsil and District Bikaner, without permission from concerned authorities","statute_violated":["NGT Act 2010","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal cutting of Khejri trees without permission from concerned authorities","Khejri is the State tree of Rajasthan and ecologically significant in desert areas","Chinkara (State animal) is dependent on Khejri trees","Prior precedent of similar violations by solar companies in Rajasthan (O.A. 504/2022 and O.A. 843/2022)","Trees being sold to nearby POP factories indicating commercial exploitation"],"outcome_notes":"This is an interlocutory order at the admission stage where the NGT constituted a Joint Committee comprising District Magistrate Bikaner, Rajasthan State Pollution Control Board, a representative of Central Arid Zone Research Institute, and Principal Chief Conservator of Forest Rajasthan to submit a factual report within one month; no penalty or compensation was imposed at this stage.","_source_file":"NGT 48.pdf"},{"case_name":"Munish v. Haryana State Pollution Control Board and Others","case_number":"O.A. No. 269/2023","bench":"NGT Principal Bench, New Delhi","year":2023,"date_of_order":"01-11-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Illegal sand mining at Gyaspur-Rasulpur Sand Unit beyond permissible limits, excavation outside allotted contract area up to 9 feet depth in 59.40 acres, and operating without valid Consent to Operate after 30.09.2022","statute_violated":["EPA 1986","Environment Impact Assessment Notification 2006","Mines and Minerals (Development and Regulation) Act 1957"],"affected_area_hectares":24.04,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Severe","penalty_imposed":244871800,"compensation_awarded":3360000,"remediation_cost_ordered":null,"total_liability":248231800,"penalty_per_hectare":10186256,"restoration_ordered":true,"key_factors_cited":["Mining carried out outside the allotted contract area covering 59.40 acres","Excavation to depth of 9 feet (applicant alleges 27-28 feet) beyond permitted limits","Unit operated without valid Consent to Operate after 30.09.2022","Environmental compensation and penalty amounts not deposited by the unit","Closure order already issued on 16.03.2023 and mining activity stopped","Environmental compensation prima facie not in accordance with Supreme Court directions"],"outcome_notes":"NGT noted illegal sand mining and EC violations by M/s Ultimate Group, acknowledged HSPCB's closure order and imposition of environmental compensation of Rs. 33,60,000 and Mining Department penalty of Rs. 24,48,71,800, both unpaid; issued notice to Respondent No. 6 and listed matter for 16.01.2024 pending objections from applicant regarding depth of illegal mining.","_source_file":"NGT 49.pdf"},{"case_name":"Paban Kumar Sahu v. State of Odisha and Others","case_number":"Original Application No. 165/2017/EZ (M.A. No. 20/2018, 39/2018 & 43/2018)","bench":"NGT Eastern Zone Bench, Kolkata","year":2021,"date_of_order":"16-04-2021","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Hazardous Waste","specific_violation":"Illegal operation of country liquor manufacturing units without consent/permission under Hazardous Waste (Management and Handling) Rules, 1989 and Plastic Waste (Management and Handling) Rules, 2016, since 2006, in non-compliance with earlier Tribunal orders","statute_violated":["Hazardous Waste (Management and Handling) Rules 1989","Plastic Waste (Management and Handling) Rules 2016","NGT Act 2010"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":11,"pollution_severity":"Moderate","penalty_imposed":500000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":500000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Non-compliance with earlier Tribunal orders by State Pollution Control Board, District Magistrate, Superintendent of Police and SEIAA Odisha","Orders had been substantially complied with by the time of final hearing","48 out of 74 units obtained consent to operate and 22 units closed pursuant to earlier orders","Original application became infructuous due to subsequent compliance","Penalty of Rs. 5 lakhs previously imposed was modified and exempted as orders had been complied with"],"outcome_notes":"The original application was dismissed as infructuous after finding substantial compliance with prior Tribunal orders; the earlier penalty of Rs. 5 lakhs imposed on Respondents No. 2 and 4 (District Magistrate and related authorities) was modified and waived in M.A. No. 39/2018 and 43/2018 on the ground that the underlying orders had been complied with.","_source_file":"NGT 50.pdf"},{"case_name":"Paban Kumar Sahu v. State of Odisha and Others","case_number":"O.A. No. 166/2017/EZ (M.A. No. 19/2018, 40/2018 & 44/2018)","bench":"NGT Eastern Zone Bench, Kolkata","year":2021,"date_of_order":"16-04-2021","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Hazardous Waste","specific_violation":"41 illegal country liquor manufacturing units operating without consent/permission under Hazardous Waste (Management and Handling) Rules 1989 and Plastic Waste (Management and Handling) Rules 2016 since 2006, in non-compliance with earlier Tribunal orders","statute_violated":["Hazardous Waste (Management and Handling) Rules 1989","Plastic Waste (Management and Handling) Rules 2016","National Green Tribunal Act 2010"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":11,"pollution_severity":"Moderate","penalty_imposed":500000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":500000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Non-compliance with earlier Tribunal orders dated 20.03.2017 and 24.04.2017","Orders subsequently complied with by respective authorities","Penalty of Rs. 5 lakhs originally imposed on State PCB, District Magistrate, SP and SEIAA Odisha","Penalty on Respondents 2 and 4 waived as orders were complied with","Original application became infructuous due to compliance and closure of non-consented units"],"outcome_notes":"The original application was dismissed as infructuous after non-consented liquor units were closed or obtained consent; the earlier penalty of Rs. 5 lakhs imposed on Respondents 2 and 4 was modified and waived by the Tribunal on account of subsequent compliance with its orders.","_source_file":"NGT 51.pdf"},{"case_name":"Thandava Co-operative Sugars Ltd. vs. Central Pollution Control Board and Others","case_number":"Appeal No. 4 of 2020 (I.A. No. 17 & 58/2020)","bench":"NGT Southern Zone Bench (K. Ramakrishnan, Member (Judicial) and Saibal Dasgupta, Member (Expert))","year":2020,"date_of_order":"28-08-2020","applicant_type":"Industry","respondent_type":"Central Government","violation_category":"Water","specific_violation":"Operating sugar manufacturing unit during crushing season 2016-2017 without obtaining revocation of closure direction and without installing functional online continuous effluent monitoring system (OCEMS) as directed by CPCB","statute_violated":["Environment Protection Act 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":0.21,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":2190000,"remediation_cost_ordered":null,"total_liability":2190000,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Non-compliance with closure direction dated 22.8.2016 by operating unit from 3.12.2016 to 17.2.2017 without revocation order","Failure to install and operationalise online continuous effluent monitoring system (OCEMS) within stipulated time","Connectivity problems at remote location cited as partial mitigation by appellant","CPCB methodology for environmental compensation accepted by NGT Principal Bench in Paryavaran Suraksha Samiti v. Union of India","Appellant claimed to be a non-profit cooperative society with financial difficulties","Partial compliance achieved as OCEMS was eventually installed and revocation granted on 4.7.2017"],"outcome_notes":"CPCB imposed environmental compensation of Rs. 21,90,000/- on appellant sugar cooperative for operating during crushing season 2016-2017 in violation of a closure direction for non-installation of OCEMS, based on CPCB methodology approved by NGT Principal Bench; appellant challenged the order before the Tribunal on grounds of lack of statutory authority, non-uniform application, and financial hardship.","_source_file":"NGT 52.pdf"},{"case_name":"Kuldeep Dhama President, Yamuna Sangharsh Samiti v. State of Uttar Pradesh through its Additional Chief Secretary, Environment, Forest and Climate Change, State of Uttar Pradesh and Others","case_number":"O.A. No. 1267/2024","bench":"NGT Principal Bench (Arun Kumar Tyagi, Member (Judicial); Afroz Ahmad, Member (Expert); Ishwar Singh, Member (Expert))","year":2025,"date_of_order":"06-11-2025","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Alleged illegal sand mining by M/s Smart Mart Stores Pvt. Ltd. in village Sankraudh, District Baghpat, UP, over an area of approximately 25 hectares (against a permitted lease area of 7 hectares) at depths of 30-40 feet below water level near River Yamuna","statute_violated":["NGT Act 2010","Water Act 1974","Air Act 1981","Environment Protection Act 1986","Mines and Minerals (Development and Regulation) Act"],"affected_area_hectares":25,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":null,"key_factors_cited":["Sand mining permitted for 7 hectares but alleged to have been carried out over 25 hectares","Mining conducted up to 30-40 feet below water level near River Yamuna","Environmental Clearance obtained for 7 hectare lease area","Joint Committee inspection found no active mining at site during visit","Total of 1,08,403 m3 of sand excavated during the permitted period","Complaints to district authorities went unaddressed"],"outcome_notes":"The judgment reproduces the Joint Committee report findings and applicant's complaint; the final order/quantum determination is not available in the extracted text as the judgment appears incomplete.","_source_file":"NGT 53.pdf"},{"case_name":"Madan Lal v. State of Uttarakhand and Others","case_number":"Original Application No. 97/2024","bench":"NGT New Delhi Bench","year":2024,"date_of_order":"25-09-2024","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal mining of sand, boulder, and bajri using heavy machinery (JCB) in Kanasar Range along Tones/Tons River without authorization, and illegal storage and transportation of mined minerals","statute_violated":["NGT Act 2010","Uttarakhand Minerals (Prevention of Illegal Mining, Transport and Storage) Rules 2021"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":142775,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":142775,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Illegal excavation of sub-minerals found at five places in Tons River totalling 384.90 cubic metres","Illegal storage of 296.11 cubic metres of sand by Gyara Singh and 551.40 cubic metres by Vijan Singh","Action already taken by revenue authorities including fines on transporters and miners","Environmental Compensation imposed on respondents 5 and 6 vide orders dated 20.09.2024","Security guards posted and raids conducted to prevent further illegal mining","Allegation against main accused Diwan Singh not substantiated by evidence"],"outcome_notes":"Application disposed of after finding that state authorities had already taken action including imposition of penalties totalling Rs. 1,42,775/- on transporters and miners, recovery of royalty from illegal storers, and imposition of Environmental Compensation on key respondents, with no further orders found necessary.","_source_file":"NGT 54.pdf"},{"case_name":"Sangram Keshari Mohanty v. State of Odisha and Others","case_number":"Original Application No. 162/2017/EZ (M.A. No. 37/2018 & 41/2018)","bench":"NGT Eastern Zone Bench, Kolkata","year":2021,"date_of_order":"16-04-2021","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Hazardous Waste","specific_violation":"Five country liquor manufacturing units operating since 2006 without consent/permission under Hazardous Waste (Management and Handling) Rules 1989 and Plastic Waste (Management and Handling) Rules 2016, in violation of prior NGT orders","statute_violated":["Hazardous Waste (Management and Handling) Rules 1989","Plastic Waste (Management and Handling) Rules 2016","National Green Tribunal Act 2010"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":11,"pollution_severity":"Moderate","penalty_imposed":500000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":0,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["Orders of the Tribunal had been complied with by respective authorities","48 out of 74 units obtained consent to operate, 22 units closed, and 1 unit closed since April 2018","2 out of 5 units in present application obtained consent, 2 closed, 1 continuing under High Court interim order","Original application became infructuous due to subsequent compliance","Penalty of Rs. 5 lakhs previously imposed on Respondents No. 2 and 5 was modified and exempted in light of compliance"],"outcome_notes":"The NGT Eastern Zone Bench dismissed the original application as infructuous after finding that prior tribunal orders had been substantially complied with, and modified its earlier order dated 23.04.2018 to exempt Respondents No. 2 and 5 from paying the Rs. 5 lakh penalty, resulting in zero net monetary liability.","_source_file":"NGT 55.pdf"},{"case_name":"Tai Maya v. Union of India and Others","case_number":"Original Application No. 74/2017/EZ","bench":"NGT Eastern Zone Bench, Kolkata","year":2021,"date_of_order":"26-11-2021","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Multiple","specific_violation":"Air and water pollution caused by road construction agencies; illegal dumping of muck on roadsides and in valleys; violation of forest laws by user agencies during road construction projects in Arunachal Pradesh","statute_violated":["EPA 1986","Forest Conservation Act","NGT Act 2010"],"affected_area_hectares":68.28,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":10000000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":10000000,"penalty_per_hectare":146436.87,"restoration_ordered":true,"key_factors_cited":["Polluter Pays principle applied by APPCB","Environmental compensation imposed under Section 5 of EPA 1986","Failure by APPCB to recover imposed penalties from Puna Hinda Construction Pvt. Ltd. and KNR Construction Ltd.","Illegal dumping of muck on roadsides and in valleys","Air and water pollution caused by multiple road construction agencies","FIRs filed against user agency for forest law violations","Negligence of Arunachal Pradesh State Pollution Control Board in enforcement"],"outcome_notes":"NGT directed APPCB to file fresh affidavit on recovery of Rs. 50 lakh penalty each from Puna Hinda Construction and KNR Construction, and on action taken against TK Engineering Consortium, Bhartia Infra Project, and Jugal Kishore Mahanta for air and water pollution violations in road construction projects in Arunachal Pradesh.","_source_file":"NGT 56.pdf"},{"case_name":"Caesar Sen v. West Bengal Pollution Control Board","case_number":"Execution Application No. 01/2023/EZ in Original Application No. 03/2023/EZ","bench":"NGT Eastern Zone Bench, Kolkata","year":2023,"date_of_order":"11-07-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Air","specific_violation":"Non-compliance with prescribed stack height requirements (stack not raised to 3.5 meters above nearest tallest building) by M/s Tibetan Delight restaurant; ETP not operating during inspection","statute_violated":["EPA 1986","Air (Prevention and Control of Pollution) Act 1981"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Minor","penalty_imposed":50000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":50000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Stack height not raised to 3.5 meters above nearest tallest building as required by rules","Kitchen found closed and ETP not operating during inspection","Non-compliance with earlier Tribunal direction dated 12.04.2023"],"outcome_notes":"Execution application disposed of with direction that kitchen of M/s Tibetan Delight shall not operate until stack height complies with prescribed rules; penalty of Rs. 50,000 previously imposed vide order dated 07.07.2023 noted on record.","_source_file":"NGT 57.pdf"},{"case_name":"Krishna Parua and Another v. West Bengal Pollution Control Board and Others","case_number":"O.A. No. 71/2017/EZ (M.A. No. 31/2018/EZ)","bench":"NGT Eastern Zone Bench, Kolkata","year":2021,"date_of_order":"08-09-2021","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Water","specific_violation":"Water pollution by ceremonial houses/lawns, banquet halls, and club houses; lack of water pollution control measures","statute_violated":["Water Act 1974","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":null,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":null,"penalty_per_hectare":null,"restoration_ordered":false,"key_factors_cited":["West Bengal Pollution Control Board filed affidavit with draft circular for water pollution control guidelines","Rules to be finalized within seven days of hearing","Earlier penalty of Rs. 3,00,000 imposed on WBPCB recalled based on facts stated in Miscellaneous Application","No order as to costs in the main Original Application"],"outcome_notes":"The Original Application was disposed of directing WBPCB to file compliance affidavit within two weeks regarding finalization of water pollution control rules for banquet halls and similar establishments, while the earlier penalty of Rs. 3,00,000 imposed on WBPCB was recalled upon its Miscellaneous Application.","_source_file":"NGT 58.pdf"},{"case_name":"Ram Kumar vs. District Collector and Others & Vetrivel vs. District Collector and Others","case_number":"O.A. No. 29 of 2021 (SZ) & O.A. No. 210 of 2021 (SZ)","bench":"NGT Southern Zone Bench (Before Pushpa Sathyanarayana, Member (Judicial) and Satyagopal Korlapati, Expert Member)","year":2023,"date_of_order":"15-02-2023","applicant_type":"Individual","respondent_type":"State Government","violation_category":"Soil","specific_violation":"Illegal gravel quarrying exceeding permitted depth (4.5m vs 2m allowed), exceeding permitted quantity by 21,320 cubic meters, and failing to maintain mandatory 7.5-meter safety distance from adjacent patta lands","statute_violated":["Tamil Nadu Minor Mineral Concession Rules 1959","EPA 1986"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":2,"pollution_severity":"Moderate","penalty_imposed":6250440,"compensation_awarded":682240,"remediation_cost_ordered":null,"total_liability":6932680,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Quarrying to depth of 4.5 meters instead of permitted 2 meters","Excess quarrying of 21,320 cubic meters beyond permitted quantity of 17,056 cubic meters","Failure to maintain 7.5-meter safety distance from adjacent patta lands in all directions except west","Threat to jackfruit, cashew and teak trees on neighbouring agricultural lands","Joint Committee inspection confirmed violations","Multiple government authority reports corroborating violations"],"outcome_notes":"The Tribunal confirmed violations by the 9th respondent (R. Krishnamoorthy) for illegal gravel quarrying beyond permitted depth and quantity, with penalty of Rs. 62,50,440/- imposed by Revenue Divisional Officer and Environmental Compensation of Rs. 6,82,240/- levied by Tamil Nadu Pollution Control Board, along with restoration measures including red soil filling to protect neighbouring trees.","_source_file":"NGT 60.pdf"},{"case_name":"Arbinda Tripathy (M/s Soma Bricks-R. 144) & Ors. vs. Joydeep Mukherjee & Ors.","case_number":"M.A. 465/2015/EZ, M.A. 471/2015/EZ, M.A. 472/2015/EZ in Original Application No. 02/2015/EZ","bench":"NGT Eastern Zone Bench, Kolkata","year":2015,"date_of_order":"02-12-2015","applicant_type":"Individual","respondent_type":"Industry","violation_category":"Air","specific_violation":"Operation of brick kilns without valid consent to establish and/or consent to operate from the Pollution Control Board, causing environmental pollution","statute_violated":["Air Act 1981","Water Act 1974"],"affected_area_hectares":null,"affected_population":null,"duration_of_violation_years":null,"pollution_severity":"Moderate","penalty_imposed":350000,"compensation_awarded":null,"remediation_cost_ordered":null,"total_liability":350000,"penalty_per_hectare":null,"restoration_ordered":true,"key_factors_cited":["Polluter pays principle","Operation without consent to establish or consent to operate from PCB","Two units had previously obtained consent but failed to renew it","One unit (Tufan Brick Products) had never obtained any consent at any point","Contribution to environmental pollution and environmental degradation","Reliance on Supreme Court judgment in Resources Foundation For Science v. UOI (2005) 13 SCC 186"],"outcome_notes":"The Tribunal imposed a penalty of Rs. 1.00 lakh each on Soma Bricks (R-144) and Bharat Bricks (R-88) for operating after expiry of consent, and Rs. 1.50 lakh on Tufan Brick Products (R-181) for never having obtained consent, totalling Rs. 3.50 lakh to be deposited with the State PCB for environmental upgradation of the locality, applying the polluter pays principle.","_source_file":"NGT 61.pdf"}];
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+function getKey(){
+  const k = document.getElementById('apiKey').value.trim();
+  if(!k || !k.startsWith('sk-ant')) throw new Error('Please enter a valid Anthropic API key (starts with sk-ant…)');
+  return k;
+}
+
+async function claude(prompt, tokens=4000){
+  const key = getKey();
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':key,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:tokens,
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+  if(!res.ok){
+    const e = await res.text();
+    throw new Error('API error '+res.status+': '+e.slice(0,200));
+  }
+  const data = await res.json();
+  return data.content[0].text;
+}
+
+function fmtINR(n){
+  if(n==null||n===undefined||n==='') return '—';
+  n = Number(n);
+  if(isNaN(n)) return '—';
+  if(n>=1e7) return '₹'+(n/1e7).toFixed(2)+' Cr';
+  if(n>=1e5) return '₹'+(n/1e5).toFixed(2)+' L';
+  return '₹'+n.toLocaleString('en-IN');
+}
+
+function corpusText(){
+  // Ultra-compact one-liner per case to minimise input tokens
+  return CORPUS.map(c=>{
+    const name = (c.case_name||'').slice(0,60);
+    const pen  = c.penalty_imposed   ? c.penalty_imposed   : 'null';
+    const comp = c.compensation_awarded ? c.compensation_awarded : 'null';
+    const sev  = (c.pollution_severity||'').slice(0,3);
+    const cat  = (c.violation_category||'').slice(0,8);
+    const out  = (c.outcome_notes||'').slice(0,80);
+    return `${c.year||'?'}|${name}|${cat}|${sev}|${pen}|${comp}|${out}`;
+  }).join('\n');
+}
+
+function go(panel, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+panel).classList.add('active');
+  el.classList.add('active');
+}
+
+function load(id,show){
+  const el=document.getElementById('load-'+id);
+  if(el) el.classList.toggle('show',show);
+}
+
+function showRes(id){
+  const el=document.getElementById('res-'+id);
+  if(el){el.classList.add('show');el.style.display='block';}
+}
+function hideRes(id){
+  const el=document.getElementById('res-'+id);
+  if(el) el.classList.remove('show');
+}
+
+function copyEl(id, btn){
+  const el=document.getElementById(id);
+  if(!el) return;
+  const txt=el.innerText||el.textContent;
+  navigator.clipboard.writeText(txt).then(()=>{
+    btn.textContent='Copied ✓';
+    btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);
+  });
+}
+
+function resetPanel(ids){
+  ids.split(',').forEach(id=>{
+    const el=document.getElementById(id.trim());
+    if(!el) return;
+    if(el.tagName==='SELECT') el.selectedIndex=0;
+    else el.value='';
+  });
+}
+
+function checkKey(){
+  const k=document.getElementById('apiKey').value.trim();
+  const dot=document.getElementById('keyDot');
+  const txt=document.getElementById('keyTxt');
+  if(k&&k.startsWith('sk-ant')){
+    dot.classList.add('active');
+    txt.textContent='Key active';
+  } else {
+    dot.classList.remove('active');
+    txt.textContent='No key';
+  }
+}
+
+function stripJSON(s){
+  s = s.trim();
+  // Remove markdown code fences
+  s = s.replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/\s*```$/,'');
+  s = s.trim();
+  // Find first { and last } to isolate JSON object
+  const start = s.indexOf('{');
+  if(start === -1) throw new Error('No JSON object found in API response. Try again.');
+  s = s.slice(start);
+  // Try parsing as-is first
+  try { JSON.parse(s); return s; } catch(e) {}
+  // Response was truncated — attempt repair
+  s = repairJSON(s);
+  return s;
+}
+
+function repairJSON(s){
+  // Count open brackets/braces to determine what's missing
+  let braces=0, brackets=0, inStr=false, escape=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(escape){escape=false;continue;}
+    if(c==='\\' && inStr){escape=true;continue;}
+    if(c==='"'){inStr=!inStr;continue;}
+    if(inStr) continue;
+    if(c==='{') braces++;
+    else if(c==='}') braces--;
+    else if(c==='[') brackets++;
+    else if(c===']') brackets--;
+  }
+  // If we're inside a string (truncated mid-string), close it
+  if(inStr) s += '"';
+  // Remove trailing incomplete tokens that would break parsing
+  s = s.replace(/,\s*"[^"]*$/, '');   // trailing incomplete key
+  s = s.replace(/,\s*\{[^}]*$/, '');   // trailing incomplete object in array
+  s = s.replace(/,\s*$/, '');           // trailing comma
+  s = s.replace(/:\s*$/, ':null');      // trailing colon with no value
+  s = s.replace(/:\s*"[^"]*$/, ':null'); // trailing incomplete string value
+  // Recount after cleanup
+  braces=0; brackets=0; inStr=false; escape=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(escape){escape=false;continue;}
+    if(c==='\\' && inStr){escape=true;continue;}
+    if(c==='"'){inStr=!inStr;continue;}
+    if(inStr) continue;
+    if(c==='{') braces++;
+    else if(c==='}') braces--;
+    else if(c==='[') brackets++;
+    else if(c===']') brackets--;
+  }
+  // Close open arrays then objects
+  for(let i=0;i<brackets;i++) s += ']';
+  for(let i=0;i<braces;i++) s += '}';
+  return s;
+}
+
+// ═══════════════════════════════════════
+// INIT CORPUS STATS
+// ═══════════════════════════════════════
+(function initStats(){
+  const cases = CORPUS;
+  const total = cases.length;
+  const penalties = cases.filter(c=>c.penalty_imposed).map(c=>c.penalty_imposed);
+  const comps = cases.filter(c=>c.compensation_awarded).map(c=>c.compensation_awarded);
+  const years = cases.filter(c=>c.year).map(c=>c.year);
+  const avgPen = penalties.length ? Math.round(penalties.reduce((a,b)=>a+b,0)/penalties.length) : 0;
+  const avgComp = comps.length ? Math.round(comps.reduce((a,b)=>a+b,0)/comps.length) : 0;
+  const minY = years.length ? Math.min(...years) : '—';
+  const maxY = years.length ? Math.max(...years) : '—';
+  const yRange = minY+' – '+maxY;
+
+  // Sidebar
+  document.getElementById('sb-total').textContent = total;
+  document.getElementById('sb-avg').textContent = fmtINR(avgPen);
+  document.getElementById('sb-years').textContent = yRange;
+
+  // Strip
+  document.getElementById('cs-total').textContent = total;
+  document.getElementById('cs-avgpen').textContent = fmtINR(avgPen);
+  document.getElementById('cs-avgcomp').textContent = fmtINR(avgComp);
+  document.getElementById('cs-years').textContent = yRange;
+})();
+
+// ═══════════════════════════════════════
+// PANEL 1 — CALCULATOR
+// ═══════════════════════════════════════
+async function runCalc(){
+  try{
+    const v=(id)=>document.getElementById(id).value;
+    const profile = `Violator: ${v('c-name')||'(not specified)'}
+Type: ${v('c-vtype')||'(not specified)'}
+Penalty sought: ₹${v('c-pen')||0}
+Compensation sought: ₹${v('c-comp')||0}
+Restoration cost: ₹${v('c-rest')||0}
+Violation category: ${v('c-cat')||'(not specified)'}
+Environmental medium: ${v('c-medium')||'(not specified)'}
+Pollution level: ${v('c-sev')||'(not specified)'}
+Affected area: ${v('c-area')||'unknown'} hectares
+Affected population: ${v('c-pop')||'unknown'}
+Duration: ${v('c-dur')||'(not specified)'}
+Repeat offender: ${v('c-repeat')}
+Precautionary principle: ${v('c-precat')}
+Description: ${v('c-desc')||'(none provided)'}
+Mitigating factors: ${v('c-mit')||'none'}
+Aggravating factors: ${v('c-agg')||'none'}`;
+
+    load('calc',true); hideRes('calc');
+
+    const prompt=`You are NGT Legal AI. Analyse the violation profile against the NGT corpus and return ONLY a JSON object — no markdown, no backticks, no commentary. ALL string values must be VERY SHORT (max 80 chars). Numbers must be integers.
+
+NGT CORPUS (year|violation|severity|penalty|compensation|outcome_summary):
+${corpusText()}
+
+VIOLATION PROFILE:
+${profile}
+
+Return this exact JSON structure with no extra fields:
+{"penalty_floor":500000,"penalty_mid":1000000,"penalty_ceiling":2000000,"compensation_floor":0,"compensation_mid":200000,"compensation_ceiling":500000,"restoration_cost":0,"total_liability":1200000,"formula":"Polluter Pays; based on corpus median for similar category","factors":[{"name":"Pollution Severity","dir":"UP","note":"Moderate — increases base quantum"},{"name":"Duration","dir":"UP","note":"Over 1 year — sustained violation"},{"name":"Repeat Offender","dir":"NEUTRAL","note":"First offence"},{"name":"Area Affected","dir":"UP","note":"Quantified land impact"},{"name":"Mitigation Steps","dir":"DOWN","note":"Partial cooperation shown"},{"name":"Precautionary Principle","dir":"UP","note":"Applied per NGT precedent"},{"name":"Population Impact","dir":"NEUTRAL","note":"Not quantified"},{"name":"Restoration Feasibility","dir":"DOWN","note":"Restoration ordered — reduces penalty"}],"cases":[{"name":"Case name from corpus","year":2022,"violation":"Mining","penalty":500000,"compensation":100000,"similarity":"Similar category and severity"},{"name":"Case 2 name","year":2021,"violation":"Forest","penalty":300000,"compensation":0,"similarity":"Same bench, similar facts"},{"name":"Case 3 name","year":2023,"violation":"Water","penalty":700000,"compensation":200000,"similarity":"Comparable pollution level"}],"principles":["Polluter Pays Principle","Precautionary Principle","Public Trust Doctrine","Restorative Justice","Proportionality"],"reasoning":"Para 1: Based on corpus cases like [NAME] (year, penalty), the baseline for this category is X. Para 2: Compensation is warranted because [reason from corpus]. Para 3: The aggravating/mitigating factors shift the quantum [up/down] from the corpus average."}`;
+
+    const raw = await claude(prompt, 8096);
+    let data;
+    try {
+      data = JSON.parse(stripJSON(raw));
+    } catch(parseErr) {
+      console.error('Raw API response:', raw);
+      throw new Error('JSON parse failed: ' + parseErr.message + '\n\nRaw response (first 300 chars):\n' + raw.slice(0,300));
+    }
+
+    // Render hero
+    document.getElementById('r-mid').textContent = fmtINR(data.penalty_mid).replace('₹','');
+    document.getElementById('r-range').textContent = `Range: ${fmtINR(data.penalty_floor)} — ${fmtINR(data.penalty_ceiling)}`;
+    document.getElementById('r-comp').textContent = fmtINR(data.compensation_mid);
+    document.getElementById('r-rest').textContent = fmtINR(data.restoration_cost);
+    document.getElementById('r-total').textContent = fmtINR(data.total_liability);
+
+    // Factors
+    const fg = document.getElementById('r-factors');
+    fg.innerHTML='';
+    (data.factors||[]).forEach(f=>{
+      const dir=(f.dir||'').toUpperCase();
+      const badgeClass = dir==='UP'?'badge-up':dir==='DOWN'?'badge-down':'badge-neutral';
+      const badgeText = dir==='UP'?'▲ UP':dir==='DOWN'?'▼ DOWN':'● NEU';
+      fg.innerHTML+=`<div class="factor-row">
+        <span class="badge ${badgeClass}">${badgeText}</span>
+        <div><div class="factor-name">${esc(f.name||'')}</div><div class="factor-note">${esc(f.note||'')}</div></div>
+      </div>`;
+    });
+
+    // Cases table
+    const tbody=document.getElementById('r-cases');
+    tbody.innerHTML='';
+    (data.cases||[]).forEach(c=>{
+      tbody.innerHTML+=`<tr>
+        <td style="max-width:180px;font-size:12px;">${esc(c.name||'')}</td>
+        <td>${c.year||'—'}</td>
+        <td style="font-size:12px;">${esc(c.violation||'')}</td>
+        <td><span class="award-pill">${fmtINR(c.penalty)}</span></td>
+        <td><span class="award-pill">${fmtINR(c.compensation)}</span></td>
+        <td style="font-size:12px;color:var(--muted);">${esc(c.similarity||'')}</td>
+      </tr>`;
+    });
+
+    // Principles
+    const ul=document.getElementById('r-principles');
+    ul.innerHTML='';
+    (data.principles||[]).forEach(p=>{ul.innerHTML+=`<li>${esc(p)}</li>`;});
+
+    // Reasoning
+    document.getElementById('r-reasoning').textContent=(data.reasoning||'').trim();
+
+    load('calc',false); showRes('calc');
+    document.getElementById('res-calc').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){
+    load('calc',false);
+    alert('Error: '+err.message);
+  }
+}
+
+// ═══════════════════════════════════════
+// PANEL 2 — DOCUMENT ANALYSER
+// ═══════════════════════════════════════
+async function runDoc(){
+  try{
+    const site=document.getElementById('d-site').value.trim();
+    const dtype=document.getElementById('d-type').value;
+    const content=document.getElementById('d-content').value.trim();
+    if(!content){alert('Please paste document content.');return;}
+
+    load('doc',true); hideRes('doc');
+
+    const prompt=`You are an NGT environmental law analyst. Analyse the following ${dtype||'document'} for the site/party: "${site||'(unnamed)'}".
+
+DOCUMENT TEXT:
+${content.slice(0,8000)}
+
+Produce a structured five-step analysis in plain text (no JSON). Use exactly these headers:
+
+STEP 1 — VIOLATION IDENTIFIED
+[Clearly state what environmental violation is evidenced. Cite specific data points from the document.]
+
+STEP 2 — DAMAGE QUANTIFICATION
+[Quantify environmental damage: area affected, pollutant levels vs standards, duration, affected population. Use numbers from the document.]
+
+STEP 3 — LIABILITY FLAGS
+[List 4–6 specific, quotable phrases or data points from the document that are most impactful for tribunal use. Number each.]
+
+STEP 4 — POLLUTION SEVERITY CLASSIFICATION
+[Classify as Minor / Moderate / Severe / Catastrophic with full justification referencing document data. Cite comparable NGT corpus cases if relevant.]
+
+STEP 5 — TRIBUNAL SUBMISSION SUMMARY
+[Two crisp sentences suitable for inclusion in an NGT affidavit or written submission.]`;
+
+    const out = await claude(prompt, 3000);
+    document.getElementById('r-doc-out').textContent=out.trim();
+    load('doc',false); showRes('doc');
+    document.getElementById('res-doc').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){load('doc',false);alert('Error: '+err.message);}
+}
+
+// ═══════════════════════════════════════
+// PANEL 3 — VIOLATION REPORT DRAFTER
+// ═══════════════════════════════════════
+async function runDraft(){
+  try{
+    const v=(id)=>document.getElementById(id).value.trim();
+    const applicant=v('dr-applicant')||'[Applicant Name]';
+    const respondent=v('dr-respondent')||'[Respondent Name]';
+    const location=v('dr-location')||'[Location]';
+    const violation=v('dr-violation');
+    const evidence=v('dr-evidence');
+    const relief=v('dr-relief');
+    const prior=v('dr-prior');
+
+    if(!violation){alert('Please describe the nature of violation.');return;}
+
+    load('draft',true); hideRes('draft');
+
+    const prompt=`You are an NGT environmental law drafter. Draft a complete, formally structured violation report/application suitable for filing before the National Green Tribunal of India or a State Pollution Control Board.
+
+DETAILS:
+Applicant: ${applicant}
+Respondent: ${respondent}
+Location: ${location}
+Nature of violation: ${violation}
+Evidence available: ${evidence||'As per record'}
+Relief sought: ${relief||'As per applicable law'}
+Prior notices / orders: ${prior||'None on record'}
+
+Draft a complete application with ALL of the following sections, using proper NGT legal language:
+
+IN THE NATIONAL GREEN TRIBUNAL
+[APPROPRIATE BENCH]
+
+APPLICATION UNDER SECTION 18(1) OF THE NATIONAL GREEN TRIBUNAL ACT, 2010
+
+[Application header with case details]
+
+BETWEEN:
+[Applicant details]
+                                                    ...APPLICANT
+AND
+[Respondent details]
+                                                    ...RESPONDENT(S)
+
+APPLICATION FOR DIRECTIONS UNDER THE NATIONAL GREEN TRIBUNAL ACT, 2010 READ WITH THE ENVIRONMENT PROTECTION ACT, 1986
+
+MOST RESPECTFULLY SHOWETH:
+
+FACTS OF THE CASE:
+[6–8 numbered paragraphs of facts]
+
+GROUNDS:
+[5–7 numbered grounds citing specific statutory provisions and NGT principles]
+
+PRAYER:
+[Numbered list of specific reliefs sought, referencing applicable statutes]
+
+VERIFICATION:
+[Standard verification clause]
+
+Place: [Location]
+Date: ${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})}
+
+Counsel for the Applicant`;
+
+    const out = await claude(prompt, 3000);
+    document.getElementById('r-draft-out').textContent=out.trim();
+    load('draft',false); showRes('draft');
+    document.getElementById('res-draft').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){load('draft',false);alert('Error: '+err.message);}
+}
+
+// ═══════════════════════════════════════
+// PANEL 4 — SCENARIO SIMULATOR
+// ═══════════════════════════════════════
+async function runSim(){
+  try{
+    const base=document.getElementById('s-base').value.trim();
+    const scenario=document.getElementById('s-scenario').value.trim();
+    if(!scenario){alert('Please describe the scenario to test.');return;}
+
+    load('sim',true); hideRes('sim');
+
+    const prompt=`You are NGT Legal AI performing a what-if scenario analysis.
+
+CORPUS OF NGT JUDGMENTS:
+${corpusText()}
+
+BASE CASE FACTS:
+${base||'(No base case provided — use typical moderate industrial effluent violation)'}
+
+SCENARIO TO TEST:
+${scenario}
+
+Analyse how this scenario change shifts the penalty quantum. Respond in plain text with EXACTLY these five sections:
+
+1. NEW PENALTY RANGE
+Floor: ₹[amount] | Mid: ₹[amount] | Ceiling: ₹[amount]
+Delta from base: [+/- percentage or absolute change with explanation]
+
+2. FACTOR THAT CHANGED
+Factor name: [name]
+Direction: [UP / DOWN]
+Magnitude: [Minor / Moderate / Significant / Major]
+Reason: [2–3 sentences citing corpus precedents by case name]
+
+3. EVIDENCE NEEDED IN TRIBUNAL
+i. [Specific document/evidence type]
+ii. [Specific document/evidence type]
+iii. [Specific document/evidence type]
+
+4. COMPARABLE CORPUS CASES
+[1–2 cases from the provided corpus that are most analogous to the scenario. Include case name, year, and penalty.]
+
+5. STRATEGIC IMPLICATION
+[One precise, actionable sentence for the advocate arguing this scenario before the NGT.]`;
+
+    const out = await claude(prompt, 3000);
+    document.getElementById('r-sim-out').textContent=out.trim();
+    load('sim',false); showRes('sim');
+    document.getElementById('res-sim').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){load('sim',false);alert('Error: '+err.message);}
+}
+
+// ═══════════════════════════════════════
+// PANEL 5 — REMEDIATION BRIEF
+// ═══════════════════════════════════════
+async function runBrief(){
+  try{
+    const v=(id)=>document.getElementById(id).value.trim();
+    const applicant=v('b-applicant')||'[Applicant]';
+    const respondent=v('b-respondent')||'[Respondent]';
+    const docOut=v('b-doc');
+    const calcOut=v('b-calc');
+    const context=v('b-context');
+
+    if(!docOut&&!calcOut){alert('Please paste at least one panel output (Document Analyser or Calculator).');return;}
+
+    load('brief',true); hideRes('brief');
+
+    const today=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'});
+
+    const prompt=`You are NGT Legal AI. Generate a comprehensive, tribunal-ready remediation brief.
+
+CORPUS PRECEDENTS:
+${corpusText()}
+
+APPLICANT: ${applicant}
+RESPONDENT: ${respondent}
+DOCUMENT ANALYSIS: ${docOut||'(not provided)'}
+PENALTY CALCULATION: ${calcOut||'(not provided)'}
+ADDITIONAL CONTEXT: ${context||'(none)'}
+
+Generate the brief in EXACTLY this format:
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+NGT LEGAL — REMEDIATION BRIEF
+Confidential · For Tribunal Use Only
+Date: ${today}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SECTION 1 — CASE SNAPSHOT
+[4–5 sentences: parties, nature of dispute, tribunal, current stage]
+
+SECTION 2 — ENVIRONMENTAL DAMAGE PROFILE
+[Detailed damage profile: medium affected, severity, area, duration, affected population, scientific/quantitative basis]
+
+SECTION 3 — PENALTY & COMPENSATION RANGE
+[Structured table-style presentation of floor/mid/ceiling for penalty, compensation, restoration, and total liability with brief formula note]
+
+SECTION 4 — COMPARABLE NGT PRECEDENTS
+Case | Year | Penalty | Compensation | Relevance
+[Three rows from corpus]
+
+SECTION 5 — RECOMMENDED CONSENT ORDER ZONE
+[Define the negotiable band: minimum acceptable / likely settlement / aspirational figure. Explain basis.]
+
+SECTION 6 — REMEDIATION DIRECTIONS
+
+For Applicant's Advocate:
+• [Direction 1 — specific, actionable]
+• [Direction 2]
+• [Direction 3]
+
+For Respondent's Advocate:
+• [Direction 1 — specific, actionable]
+• [Direction 2]
+• [Direction 3]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DISCLAIMER: This brief is prepared by NGT Legal AI for decision-support purposes only. It does not constitute legal advice or a legal opinion. All figures are estimates based on corpus precedent analysis. The final quantum of penalty and compensation is at the sole discretion of the National Green Tribunal. Verify all facts independently.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+
+    const out = await claude(prompt, 3000);
+    document.getElementById('r-brief-out').textContent=out.trim();
+    load('brief',false); showRes('brief');
+    document.getElementById('res-brief').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){load('brief',false);alert('Error: '+err.message);}
+}
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+function esc(s){
+  return String(s||'')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
